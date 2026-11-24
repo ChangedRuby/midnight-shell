@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Caelestia
 import Caelestia.Config
+import qs.utils
 import "emojidata.js" as EmojiData
 
 QtObject {
@@ -21,7 +22,8 @@ QtObject {
 
     property Process reader: Process {
         running: false
-        command: ["cat", "/usr/lib/python3.14/site-packages/caelestia/data/emojis.txt"]
+        // The data file ships with caelestia-cli; the glob keeps this working across Python upgrades
+        command: ["sh", "-c", "cat /usr/lib/python3*/site-packages/caelestia/data/emojis.txt"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.count = EmojiData.load(text);
@@ -30,38 +32,28 @@ QtObject {
         }
     }
 
-    property Process freqReader: Process {
-        running: false
-        command: ["test", "-f", Paths.config + "emoji-frequencies.json", "&&", "cat", Paths.config + "emoji-frequencies.json", "||", "echo", "{}"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    root.frequencies = JSON.parse(text) || {};
-                } catch (e) {
-                    root.frequencies = {};
-                }
+    // How many times each emoji was picked; the most used ones are listed first
+    property FileView freqStore: FileView {
+        printErrors: false
+        path: `${Paths.state}/emoji-frequencies.json`
+        onLoaded: {
+            try {
+                root.frequencies = JSON.parse(text()) || {};
+            } catch (e) {
+                root.frequencies = {};
             }
         }
-    }
-
-    property Process freqWriter: Process {
-        running: false
     }
 
     function reload(): void {
         if (_loaded)
             return;
         reader.running = true;
-        loadFrequencies();
-    }
-
-    function loadFrequencies(): void {
-        freqReader.running = true;
+        freqStore.reload();
     }
 
     function saveFrequencies(): void {
-        freqWriter.arguments = ["-echo", JSON.stringify(frequencies), ">", Paths.config + "emoji-frequencies.json"];
-        freqWriter.running = true;
+        freqStore.setText(JSON.stringify(frequencies));
     }
 
     function recordUsage(char: string): void {
