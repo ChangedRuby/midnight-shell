@@ -58,7 +58,7 @@ This fork adds the following features on top of the official shell:
 
 <details><summary id="dependencies">Dependencies</summary>
 
--   [`caelestia-cli`](https://github.com/caelestia-dots/cli) - the official CLI. The shell only calls `scheme`, `wallpaper`, `record`, `screenshot` and `shell`, which it provides
+-   [`midnight-cli`](https://github.com/ChangedRuby/midnight-cli) - this fork's companion CLI (it provides `caelestia-cli`). The shell calls `scheme`, `wallpaper` (including `--extract-thumbs`), `record`, `screenshot` (including `--file` and `--copy`) and `shell`. The official `caelestia-cli` lacks the last few, so region screenshots and video wallpaper thumbnails break with it. Install it from its repository with `scripts/update-cli.sh`
 -   [`quickshell-git`](https://quickshell.outfoxxed.me) - this has to be the git version, not the latest tagged version
 -   [`ddcutil`](https://github.com/rockowitz/ddcutil)
 -   [`brightnessctl`](https://github.com/Hummer12007/brightnessctl)
