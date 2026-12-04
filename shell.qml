@@ -2,6 +2,10 @@ pragma ComponentBehavior: Bound
 
 //@ pragma Env QS_CRASHREPORT_URL=https://github.com/caelestia-dots/shell/issues/new?template=crash.yml
 //@ pragma DefaultEnv QS_NO_RELOAD_POPUP=1
+// Platform themes built on KDE's icon engine (qtengine, kde) crash the shell: KIconLoader is not
+// thread-safe and the shell loads icons on Qt's pixmap reader thread. gtk3 uses Qt's own icon
+// loader and still follows the GTK icon theme the CLI sets.
+//@ pragma Env QT_QPA_PLATFORMTHEME=gtk3
 //@ pragma DefaultEnv QS_DROP_EXPENSIVE_FONTS=1
 //@ pragma DefaultEnv QSG_RENDER_LOOP=threaded
 //@ pragma DefaultEnv QT_QUICK_FLICKABLE_WHEEL_DECELERATION=10000
