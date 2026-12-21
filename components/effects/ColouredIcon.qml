@@ -9,7 +9,9 @@ IconImage {
 
     required property color colour
 
-    asynchronous: true
+    // Synchronous on purpose: image://icon loads on Qt's pixmap reader thread race with
+    // icon loading on the GUI thread and can crash Quickshell (quickshell issue #1373).
+    asynchronous: false
 
     layer.enabled: true
     layer.effect: Colouriser {

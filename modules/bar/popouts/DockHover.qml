@@ -45,7 +45,7 @@ RowLayout {
                 IconImage {
                     id: fallbackIcon
 
-                    asynchronous: true
+                    asynchronous: false
                     Layout.alignment: Qt.AlignVCenter
                     implicitSize: fallbackDetails.implicitHeight
                     source: model ? Icons.getAppIcon(model.iconName, "image-missing") : ""
@@ -97,7 +97,7 @@ RowLayout {
                     Layout.maximumWidth: targetWidth
 
                     IconImage {
-                        asynchronous: true
+                        asynchronous: false
                         Layout.alignment: Qt.AlignVCenter
                         implicitSize: titleText.implicitHeight
                         source: root.model ? Icons.getAppIcon(root.model.iconName, "image-missing") : ""

@@ -311,7 +311,7 @@ Item {
                             }
                             return Quickshell.iconPath(modelData?.iconName, "image-missing");
                         }
-                        asynchronous: true
+                        asynchronous: false
                         visible: !(Config.bar.dock.recolourIcons ?? false)
                         
                         SequentialAnimation {

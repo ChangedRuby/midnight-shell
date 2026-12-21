@@ -57,7 +57,9 @@ Item {
 
         source: vis.imagePath
         sourceSize: vis.sourceSize
-        asynchronous: true
+        // Theme icons (image://icon) load synchronously: on Qt's pixmap reader thread they
+        // race with icon loading on the GUI thread (quickshell issue #1373).
+        asynchronous: !vis.imagePath.toString().startsWith("image://icon/")
         autoTransform: true
         fillMode: vis.fillMode
     }
