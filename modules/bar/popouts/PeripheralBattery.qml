@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.UPower
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.services
 
@@ -46,7 +47,7 @@ Column {
                         return "smartphone";
                     return "battery_full";
                 }
-                color: Colours.palette.m3onSurface
+                color: Colours.palette.onSurface
             }
 
             StyledText {

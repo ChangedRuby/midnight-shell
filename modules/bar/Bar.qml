@@ -8,6 +8,7 @@ import qs.components
 import qs.services
 import qs.modules.bar.components
 import qs.modules.bar.popouts as BarPopouts
+import qs.modules.bar.components.horizontalworkspaces
 import qs.modules.bar.components.workspaces
 
 Item {
@@ -174,11 +175,14 @@ Item {
         if (ch?.entryId === "workspaces" && Config.bar.scrollActions.workspaces) {
             // Workspace scroll
             const mon = Hypr.monitorFor(screen);
-            const specialWs = mon?.lastIpcObject.specialWorkspace.name;
-            if (specialWs?.length > 0)
-                Hypr.dispatch(Hypr.usingLua ? `hl.dsp.workspace.toggle_special("${specialWs.slice(8)}")` : `togglespecialworkspace ${specialWs.slice(8)}`);
-            else if (angleDelta.y < 0 || mon.activeWorkspace?.id > 1)
-                Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = "r${angleDelta.y > 0 ? "-" : "+"}1" })` : `workspace r${angleDelta.y > 0 ? "-" : "+"}1`);
+            if (!mon || angleDelta.y === 0)
+                return;
+
+            const specialWs = Hypr.specialWorkspaceFor(mon)?.address;
+            if (specialWs)
+                Hypr.toggleSpecial(specialWs);
+            else if (mon.activeWorkspace && (angleDelta.y < 0 || mon.activeWorkspace.address !== "1"))
+                Hypr.focusWorkspace(`r${angleDelta.y > 0 ? "-" : "+"}1`);
         } else if ((isHorizontal ? pos < screen.width / 2 : pos < screen.height / 2) && Config.bar.scrollActions.volume) {
             // Volume scroll on top half
             if (angleDelta.y > 0)
@@ -326,10 +330,27 @@ Item {
         DelegateChoice {
             roleValue: "workspaces"
             delegate: EntryWrapper {
-                Workspaces {
+                Loader {
                     objectName: "taskbarWorkspaces"
-                    screen: root.screen
-                    fullscreen: root.fullscreen
+                    sourceComponent: root.isHorizontal ? horizontalWorkspaces : verticalWorkspaces
+
+                    Component {
+                        id: verticalWorkspaces
+
+                        Workspaces {
+                            screen: root.screen
+                            fullscreen: root.fullscreen
+                        }
+                    }
+
+                    Component {
+                        id: horizontalWorkspaces
+
+                        HWorkspaces {
+                            screen: root.screen
+                            fullscreen: root.fullscreen
+                        }
+                    }
                 }
             }
         }

@@ -4,9 +4,10 @@ import QtQuick
 import Quickshell
 import Caelestia.Config
 import Caelestia
+import Caelestia.Scheme
 import qs.components.controls
-import qs.services
 import qs.modules.launcher.items
+import qs.services
 import qs.utils
 
 PathView {
@@ -63,7 +64,7 @@ PathView {
             }
         }
 
-        if (screenState.utilities || screenState.sidebar) {
+        if (panels.utilities.shouldBeActive) {
             let overlaps = false;
             const sidebarY = screen.height - panels.bottomMargin - panels.sidebar.implicitHeight;
             const launcherY = isBarHorizontal ? screen.height - panels.bottomMargin - content.implicitHeight : screen.height - content.implicitHeight;
@@ -81,7 +82,7 @@ PathView {
             return 0;
 
         const maxItemsOnScreen = Math.floor(maxWidth / itemWidth);
-        const visible = Math.min(maxItemsOnScreen, Config.launcher.maxWallpapers, scriptModel.values.length);
+        const visible = Math.min(maxItemsOnScreen, Config.launcher.maxWallpapers, count);
 
         if (visible === 2)
             return 1;
@@ -96,41 +97,27 @@ PathView {
         readonly property string search: root.search.text.split(" ").slice(1).join(" ")
 
         values: {
-            if (search) {
-                const allWalls = Wallpapers.query(search);
-                const targetCategory = contentList.currentWallpaperTab;
-                const baseDir = Paths.wallsdir;
-                if (targetCategory === "Main") {
-                    return allWalls.filter(w => w.parentDir === baseDir);
-                } else {
-                    return allWalls.filter(w => {
-                        let cat = w.parentDir.slice(baseDir.length + 1);
-                        if (cat.includes("/")) cat = cat.slice(0, cat.indexOf("/"));
-                        return cat === targetCategory;
-                    });
-                }
-            } else {
-                return Wallpapers.grouped[contentList.currentWallpaperTab] || [];
-            }
+            const category = contentList.currentWallpaperTab;
+            if (search)
+                return Walls.query(search).filter(w => (Walls.getCategoryFor(w) || "Main") === category);
+            return Walls.grouped[category] ?? [];
         }
         onValuesChanged: {
-            let idx = search ? 0 : values.findIndex(w => w.path === Wallpapers.actualCurrent);
-            root.currentIndex = Math.max(0, idx);
-            if (values.length > 0 && root.currentIndex >= 0 && root.currentIndex < values.length) {
+            root.currentIndex = Math.max(0, search ? 0 : values.findIndex(w => Walls.getThumbnailPath(w.path) === Walls.currentCommitted));
+            if (values.length > 0)
                 previewTimer.restart();
-            }
         }
     }
 
-    Component.onCompleted: currentIndex = Wallpapers.list.findIndex(w => w.path === Wallpapers.actualCurrent)
-    Component.onDestruction: Wallpapers.stopPreview()
+    Component.onCompleted: currentIndex = Math.max(0, scriptModel.values.findIndex(w => Walls.getThumbnailPath(w.path) === Walls.currentCommitted))
+    Component.onDestruction: Walls.stopPreview()
 
     Timer {
         id: previewTimer
         interval: 100
         onTriggered: {
             if (root.currentItem)
-                Wallpapers.preview((root.currentItem as WallpaperItem).modelData.path);
+                Walls.preview((root.currentItem as WallpaperItem).modelData.path);
         }
     }
 

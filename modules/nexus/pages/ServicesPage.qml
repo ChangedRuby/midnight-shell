@@ -195,6 +195,20 @@ PageBase {
             onClicked: root.nState.openSubPage(2)
         }
 
+        ToggleRow {
+            text: Tr.tr("Smart scheme mode")
+            subtext: Tr.tr("Pick light or dark mode based on the wallpaper")
+            checked: LibConfig.smartMode
+            onToggled: LibConfig.smartMode = checked
+        }
+
+        ToggleRow {
+            text: Tr.tr("Smart scheme flavour")
+            subtext: Tr.tr("Derive the dynamic scheme flavour from the wallpaper")
+            checked: LibConfig.smartFlavour
+            onToggled: LibConfig.smartFlavour = checked
+        }
+
         NavRow {
             icon: "chat" // Using chat since discord icon might not be available in Material icons
             text: qsTr("Discord Rich Presence")

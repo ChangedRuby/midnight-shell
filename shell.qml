@@ -21,7 +21,6 @@ import "modules"
 import "modules/drawers"
 import "modules/background"
 import "modules/shimeji"
-import "modules/areapicker"
 import "modules/lock"
 import QtQuick
 import "modules/polkit"
@@ -45,9 +44,10 @@ ShellRoot {
     BadAppleOverlay {}
 
     Drawers {}
-    AreaPicker {}
-    Lock {
-        id: lock
+
+    Loader {
+        active: Config.lock.enabled
+        sourceComponent: Lock {}
     }
     PolkitModule {}
 
@@ -60,12 +60,13 @@ ShellRoot {
     }
 
     Shortcuts {}
+    IpcReceiver {}
     BatteryMonitor {}
+    BlurController {}
+    ShellSounds {}
     GameMode {}
     IdleInhibit {}
-    IdleMonitors {
-        lock: lock
-    }
+    IdleMonitors {}
     BluetoothReconnect {}
 
     Component.onCompleted: {
@@ -73,6 +74,7 @@ ShellRoot {
         Notifs;
         Players;
         Brightness;
+        LibConfig;
 
         if (GlobalConfig.utilities.vpn.enabled)
             VPN;

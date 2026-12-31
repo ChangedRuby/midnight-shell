@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Widgets
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.services
 import qs.utils
@@ -16,11 +17,13 @@ Loader {
     required property string wmClass
 
     // Real icons must not sit under the active indicator, which tints everything
-    // below it with a single colour. Workspace.qml therefore draws them in a second
-    // layout above the indicator (realLayer) and hides them in the first one.
+    // below it with a single colour. Workspaces.qml therefore draws them in a second
+    // list above the indicator (realLayer) and hides them in the first one.
     // Both layouts hold every icon so they keep the same size; only one is visible.
     property bool separateRealLayer: false
     property bool realLayer: false
+
+    property color glyphColour: Colours.palette.onSurfaceVariant
 
     readonly property string appIconPath: Config.bar.workspaces.appIcons ? Icons.getAppIconPath(wmClass) : ""
     readonly property bool isReal: appIconPath !== ""
@@ -37,7 +40,7 @@ Loader {
         MaterialIcon {
             grade: 0
             text: Icons.getAppCategoryIcon(root.wmClass, "terminal")
-            color: Colours.palette.m3onSurfaceVariant
+            color: root.glyphColour
         }
     }
 

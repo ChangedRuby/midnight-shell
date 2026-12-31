@@ -6,6 +6,7 @@ import Caelestia
 import Caelestia.Components
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.components.widgets
@@ -58,7 +59,7 @@ PageBase {
                 return Math.min(Math.round(cWidth * 0.4), cWidth / screen.width * screen.height);
             }
 
-            color: Colours.tPalette.m3surfaceContainer
+            color: Colours.tPalette.surfaceContainer
             radius: Tokens.rounding.large
 
             Loader {
@@ -72,14 +73,14 @@ PageBase {
                     MaterialIcon {
                         Layout.alignment: Qt.AlignHCenter
                         text: "hide_image"
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         fontStyle: Tokens.font.icon.extraLarge
                     }
 
                     StyledText {
                         Layout.alignment: Qt.AlignHCenter
                         text: Tr.tr("Wallpaper disabled")
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         font: Tokens.font.body.large
                     }
                 }
@@ -101,8 +102,7 @@ PageBase {
                     }
                 }
 
-                // Wallpaper Engine wallpapers point at project.json; preview their image instead.
-                source: Wallpapers.current.endsWith("project.json") ? Wallpapers.getThumbnailPath(Wallpapers.current) : Wallpapers.current
+                source: Wallpapers.current
             }
 
             IconTextButton {
@@ -133,7 +133,7 @@ PageBase {
                     if (bgWin && bgWin.wallpaperLoader && bgWin.wallpaperLoader.item && bgWin.wallpaperLoader.item.current) {
                         const path = Paths.home + "/Downloads/recolored_wallpaper.png";
                         CUtils.saveItem(bgWin.wallpaperLoader.item.current, "file://" + path, function() {
-                            Notifs.sendToast("Wallpaper Saved", "Saved to ~/Downloads/recolored_wallpaper.png", "image", null, null);
+                            Toaster.toast("Wallpaper Saved", "Saved to ~/Downloads/recolored_wallpaper.png", "image");
                         });
                     }
                 }
@@ -238,8 +238,8 @@ PageBase {
 
             last: true
             text: qsTr("Animate wallpaper transitions")
-            checked: Wallpapers.enableAnimation
-            onToggled: Wallpapers.enableAnimation = checked
+            checked: Walls.enableAnimation
+            onToggled: Walls.enableAnimation = checked
         }
 
         SectionHeader {
@@ -268,7 +268,7 @@ PageBase {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             text: qsTr("Transparency")
-            checked: Colours.transparency.enabled
+            checked: Tokens.transparency.enabled
             onToggled: {
                 GlobalConfig.appearance.transparency.enabled = checked;
                 GlobalConfig.utilities.toasts.transparency = checked;
@@ -279,30 +279,40 @@ PageBase {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             label: qsTr("Base transparency level")
-            value: Colours.transparency.base
+            value: Tokens.transparency.base
             valueLabel: Math.round(value * 100) + "%"
             onMoved: v => GlobalConfig.appearance.transparency.base = v
-            enabled: Colours.transparency.enabled
+            enabled: Tokens.transparency.enabled
         }
 
         SliderRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             label: qsTr("Layer transparency level")
-            value: Colours.transparency.layers
+            value: Tokens.transparency.layers
             valueLabel: Math.round(value * 100) + "%"
             onMoved: v => GlobalConfig.appearance.transparency.layers = v
-            enabled: Colours.transparency.enabled
+            enabled: Tokens.transparency.enabled
         }
 
 
         ToggleRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
+            text: Tr.tr("Blur")
+            subtext: Tr.tr("Blur shell surfaces")
+            disabled: !Tokens.transparency.enabled
+            checked: Tokens.transparency.blurEnabled
+            onToggled: GlobalConfig.appearance.transparency.blurEnabled = checked
+        }
+
+        ToggleRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
             last: true
             text: Tr.tr("Dark theme")
-            checked: !Colours.light
-            onToggled: Colours.setMode(checked ? "dark" : "light")
+            checked: Colours.mode === ColoursImpl.Dark
+            onToggled: Colours.setMode(checked ? ColoursImpl.Dark : ColoursImpl.Light)
         }
     }
 }

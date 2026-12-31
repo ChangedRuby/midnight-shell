@@ -1,5 +1,6 @@
 #pragma once
 
+#include <qfont.h>
 #include <qlist.h>
 #include <qobject.h>
 #include <qqmlintegration.h>
@@ -14,11 +15,19 @@ class CUtils : public QObject {
     QML_SINGLETON
 
     Q_PROPERTY(QString version READ version CONSTANT)
+    Q_PROPERTY(QString cliVersion READ cliVersion CONSTANT)
+    Q_PROPERTY(QString libVersion READ libVersion CONSTANT)
+    Q_PROPERTY(QString quickshellVersion READ quickshellVersion NOTIFY quickshellVersionChanged)
     Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
 
 public:
     // No-op for declaring variable/expression dependencies in QML bindings
     Q_INVOKABLE static void dependency(const QVariant& value);
+
+    Q_INVOKABLE static bool matchesGlob(const QString& text, const QString& pattern, bool caseSensitive = true);
+
+    // Flattens markdown to a single line of rich text
+    Q_INVOKABLE static QString elideMarkdown(const QString& markdown, const QFont& font, qreal width);
 
     Q_INVOKABLE void saveItem(
         QQuickItem* target, const QUrl& path, const QJSValue& onSaved = {}, const QJSValue& onFailed = {});
@@ -42,8 +51,20 @@ public:
     Q_INVOKABLE static QList<QQuickItem*> findChildrenMatching(QQuickItem* root, const QString& pattern);
 
     [[nodiscard]] static QString version();
+    [[nodiscard]] static QString cliVersion();
+    [[nodiscard]] static QString libVersion();
+    [[nodiscard]] QString quickshellVersion();
     [[nodiscard]] static QString qtVersion();
     Q_INVOKABLE static bool mkdirp(const QString& path);
+
+signals:
+    void quickshellVersionChanged();
+
+private:
+    void fetchQuickshellVersion();
+
+    QString m_quickshellVersion;
+    bool m_quickshellVersionRequested = false;
 };
 
 } // namespace caelestia::shell

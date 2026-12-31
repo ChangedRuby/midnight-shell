@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Caelestia
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.services
 import qs.modules.launcher.services
@@ -88,7 +89,7 @@ Item {
                 anchors.centerIn: parent
                 text: GlobalConfig.launcher.favouriteEmojis && GlobalConfig.launcher.favouriteEmojis.includes(root.modelData?.char) ? "favorite" : "favorite_border"
                 fill: GlobalConfig.launcher.favouriteEmojis && GlobalConfig.launcher.favouriteEmojis.includes(root.modelData?.char) ? 1 : 0
-                color: favIcon.containsMouse ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                color: favIcon.containsMouse ? Colours.palette.primary : Colours.palette.onSurfaceVariant
             }
         }
     }

@@ -3,24 +3,25 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.Notifications
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Models
 import Caelestia.State
 import qs.components.misc
 import qs.services
-import qs.utils
 
 Singleton {
     id: root
 
-    property list<NotifData> list: []
-    readonly property list<NotifData> notClosed: list.filter(n => !n.closed)
-    readonly property list<NotifData> popups: list.filter(n => n.popup)
+    readonly property alias store: store
+    readonly property alias list: store.notifs
+    readonly property alias groups: store.groups
 
-    property bool loaded
+    function clear(): void {
+        store.clear();
+    }
 
     function hasFullscreen(): bool {
         for (const monitor of Hypr.monitors.values) {
@@ -31,39 +32,7 @@ Singleton {
     }
 
     function shouldShowPopup(): bool {
-        if (PersistentState.doNotDisturb || ShellState.anySidebarOpen())
-            return false;
-        if (GlobalConfig.notifs.fullscreen === NotifsFullscreen.Off && hasFullscreen())
-            return false;
-        return true;
-    }
-
-    function clear(): void {
-        const toClose = [];
-        for (let i = 0; i < root.list.length; i++)
-            toClose.push(root.list[i]);
-        for (let i = 0; i < toClose.length; i++)
-            toClose[i].close();
-    }
-
-    function addCustomNotification(summary: string, body: string, appIcon: string, actions: list<var>, expanded: bool): NotifData {
-        const notif = notifComp.createObject(root, {
-            popup: root.shouldShowPopup(),
-            resident: true,
-            summary: summary,
-            body: body,
-            appIcon: appIcon,
-            appName: "Quick Share",
-            actions: actions,
-            forceExpand: expanded ? true : false
-        });
-        root.list = [notif, ...root.list];
-        return notif;
-    }
-
-    onListChanged: {
-        if (loaded)
-            saveTimer.restart();
+        return !PersistentState.doNotDisturb && !ShellState.anySidebarOpen();
     }
 
     Connections {
@@ -80,24 +49,8 @@ Singleton {
         target: PersistentState
     }
 
-    Timer {
-        id: saveTimer
-
-        interval: 1000
-        onTriggered: storage.setText(JSON.stringify(root.notClosed.map(n => ({
-                    time: n.time,
-                    id: n.id,
-                    summary: n.summary,
-                    body: n.body,
-                    appIcon: n.appIcon,
-                    appName: n.appName,
-                    image: n.image,
-                    expireTimeout: n.expireTimeout,
-                    urgency: n.urgency,
-                    resident: n.resident,
-                    hasActionIcons: n.hasActionIcons,
-                    actions: n.actions
-                }))))
+    NotifStore {
+        id: store
     }
 
     NotificationServer {
@@ -110,46 +63,13 @@ Singleton {
         bodyMarkupSupported: true
         imageSupported: true
         persistenceSupported: true
+        extraHints: ["x-caelestia-actions"]
 
         onNotification: notif => {
-            notif.tracked = true;
-
-            const comp = notifComp.createObject(root, {
-                popup: root.shouldShowPopup(),
-                notification: notif
-            });
-            root.list = [comp, ...root.list];
+            store.add(notif, root.shouldShowPopup());
 
             if (!PersistentState.doNotDisturb && notif.appName !== "caelestia-cli" && !GlobalConfig.audio.sounds.disabledNotifApps.includes(notif.appName))
                 Audio.playNotification();
-        }
-    }
-
-    FileView {
-        id: storage
-
-        printErrors: false
-        path: `${Paths.state}/notifs.json`
-        onLoaded: {
-            const data = JSON.parse(text());
-            for (const notif of data) {
-                const properties = Object.assign({}, notif);
-
-                // Backwards compatibility for old notifications
-                if (properties.notificationId === undefined && properties.id !== undefined)
-                    properties.notificationId = properties.id;
-
-                delete properties.id;
-                root.list.push(notifComp.createObject(root, properties));
-            }
-            root.list.sort((a, b) => b.time - a.time);
-            root.loaded = true;
-        }
-        onLoadFailed: err => {
-            if (err === FileViewError.FileNotFound) {
-                root.loaded = true;
-                Qt.callLater(() => setText("[]"));
-            }
         }
     }
 
@@ -158,7 +78,7 @@ Singleton {
         // qmllint enable unresolved-type
         name: "clearNotifs"
         description: "Clear all notifications"
-        onPressed: root.clear()
+        onPressed: store.clear()
     }
 
     // qmllint disable unresolved-type
@@ -171,9 +91,9 @@ Singleton {
         }
     }
 
-    IpcHandler {
+    InternalIpc.Handler {
         function clear(): void {
-            root.clear();
+            store.clear();
         }
 
         function isDndEnabled(): bool {
@@ -193,11 +113,5 @@ Singleton {
         }
 
         target: "notifs"
-    }
-
-    Component {
-        id: notifComp
-
-        NotifData {}
     }
 }

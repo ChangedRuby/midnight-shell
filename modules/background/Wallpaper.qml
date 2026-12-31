@@ -7,8 +7,9 @@ import Caelestia.Multimedia
 import Caelestia.State
 import QtQuick.Effects
 import M3Shapes
+import Caelestia.Scheme
 import qs.components
-import qs.components.images
+import qs.components.widgets
 import qs.services
 import qs.utils
 
@@ -22,6 +23,7 @@ Item {
     property var screen: null
     property bool weActive: false
     property string weDir: ""
+    readonly property bool useTransitionShader: !Walls.enableAnimation && !source.toLowerCase().endsWith(".gif")
 
     function checkWE(path: string): void {
         if (!path) {
@@ -38,11 +40,13 @@ Item {
         }
     }
 
-    readonly property string currentSchemeName: (Colours.showPreview ? Colours["previewScheme"] : Colours.scheme) || ""
-    readonly property string currentVariantName: (Colours.showPreview ? Colours["previewVariant"] : Colours.variant) || ""
-    readonly property string currentFlavourName: (Colours.showPreview ? Colours["previewFlavour"] : Colours.flavour) || ""
-    readonly property bool isDynamicScheme: root.currentSchemeName.startsWith("dynamic")
-    readonly property bool isDynamicMonochrome: root.isDynamicScheme && root.currentVariantName === "monochrome"
+    // Set by Background: false while the session is locked or a window is fullscreen on this monitor
+    property bool playing: true
+
+    // Colours exposes previewed schemes through the same properties
+    readonly property bool isDynamicScheme: Colours.scheme.startsWith("dynamic")
+    readonly property bool isDynamicMonochrome: root.isDynamicScheme && Colours.flavour === "monochrome"
+    readonly property bool isHardScheme: Colours.scheme === "dynamic-hard" || Colours.flavour === "hard"
     readonly property bool shouldRecolor: !!(Config.background && Config.background["wallpaperRecolor"]) && (!root.isDynamicScheme || root.isDynamicMonochrome)
 
     readonly property var shapes: [MaterialShape.Circle, MaterialShape.Square, MaterialShape.Diamond, MaterialShape.ClamShell, MaterialShape.Pentagon, MaterialShape.Gem, MaterialShape.Clover4Leaf, MaterialShape.SoftBurst, MaterialShape.Cookie6Sided]
@@ -71,6 +75,14 @@ Item {
     }
 
     function applySourceChange() {
+        if (useTransitionShader) {
+            settledSource = source;
+            one.state = "inactive";
+            two.state = "inactive";
+            current = transitionLoader;
+            return;
+        }
+
         if (source === settledSource && root.current && root.current.state === "active") {
             return;
         }
@@ -111,8 +123,15 @@ Item {
         root.current = nextLayer;
     }
 
+    onUseTransitionShaderChanged: coalesceTimer.restart()
+
     Component.onCompleted: {
-        if (source) {
+        if (source && useTransitionShader) {
+            checkWE(source);
+            settledSource = source;
+            root.current = transitionLoader;
+            completed = true;
+        } else if (source) {
             checkWE(source);
             settledSource = source;
             one.path = settledSource;
@@ -129,7 +148,30 @@ Item {
         anchors.fill: parent
         active: root.completed && !root.source
         sourceComponent: StyledRect {
-            color: (Colours.palette && Colours.palette.m3surfaceContainer) || "transparent"
+            color: (Colours.palette && Colours.palette.surfaceContainer) || "transparent"
+        }
+    }
+
+    // Caelestia's shader transitions (background.wallpaperTransition), used when the
+    // shape reveal is off. GIFs always go through Img, Visual only shows their first frame.
+    Loader {
+        id: transitionLoader
+
+        anchors.fill: parent
+        active: root.useTransitionShader
+        visible: active && !root.weActive
+
+        layer.enabled: active && root.shouldRecolor
+        layer.effect: MultiEffect {
+            saturation: root.isDynamicMonochrome ? -1 : 0
+            colorization: root.isDynamicMonochrome ? 0 : Config.background.wallpaperRecolorStrength
+            colorizationColor: Colours.palette.primary
+            contrast: root.isHardScheme ? 0.45 : 0
+        }
+
+        sourceComponent: WallpaperImpl {
+            source: root.source
+            playing: root.playing && !WallpaperPauser.paused
         }
     }
 
@@ -147,8 +189,8 @@ Item {
         state: "inactive"
 
         readonly property bool isGif: img.verifiedPath.toLowerCase().endsWith(".gif")
-        readonly property bool isVideo: Wallpapers.isVideo(path)
-        readonly property bool animsEnabled: !!Wallpapers.enableAnimation
+        readonly property bool isVideo: Images.isVideo(path)
+        readonly property bool animsEnabled: Walls.enableAnimation
         readonly property string verifiedPath: path || ""
         readonly property int fadeMs: 400
 
@@ -294,9 +336,9 @@ Item {
 
                 saturation: (root.shouldRecolor && root.isDynamicMonochrome) ? -1 : 0
                 colorization: (root.shouldRecolor && !root.isDynamicMonochrome) ? (Config.background ? Config.background["wallpaperRecolorStrength"] : 0) : 0
-                colorizationColor: (Colours.palette && Colours.palette.m3primary) || "transparent"
+                colorizationColor: (Colours.palette && Colours.palette.primary) || "transparent"
 
-                contrast: (root.shouldRecolor && root.currentFlavourName === "hard") ? 0.45 : 0.0
+                contrast: (root.shouldRecolor && root.isHardScheme) ? 0.45 : 0.0
 
                 Behavior on saturation {
                     enabled: img.animsEnabled && img.state === "active"
@@ -328,7 +370,7 @@ Item {
                 // Only GIFs go through the animated-image path; videos are handled
                 // by the video channel loader below and must never reach AnimatedImage.
                 path: img.isGif ? img.verifiedPath : ""
-                playing: !WallpaperPauser.paused
+                playing: root.playing && !WallpaperPauser.paused
                 visible: img.isGif && !img.isVideo
                 asynchronous: true
 
@@ -346,7 +388,7 @@ Item {
 
                 anchors.fill: parent
                 source: img.isGif ? "" : img.verifiedPath
-                playing: img.isVideo && img.renderActive && !WallpaperPauser.paused && PersistentState.wallpaperPlaying
+                playing: img.isVideo && img.renderActive && root.playing && !WallpaperPauser.paused && PersistentState.wallpaperPlaying
                 animate: false
                 visible: !img.isGif
 

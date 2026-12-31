@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
+import Caelestia.Scheme
 import Caelestia.State
 import qs.components
 import qs.components.controls
@@ -31,7 +32,7 @@ ColumnLayout {
         implicitWidth: cardLayout.implicitWidth + Tokens.padding.medium * 2
         implicitHeight: cardLayout.implicitHeight + Tokens.padding.medium * 2
         radius: Tokens.rounding.medium
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
         clip: true
 
         ColumnLayout {
@@ -49,8 +50,8 @@ ColumnLayout {
             }
 
             StyledText {
-                text: PersistentState.doNotDisturb ? qsTr("Notifications off") : qsTr("%1 unread").arg(Notifs.notClosed.length)
-                color: Colours.palette.m3onSurfaceVariant
+                text: PersistentState.doNotDisturb ? qsTr("Notifications off") : qsTr("%1 unread").arg(Notifs.list.length)
+                color: Colours.palette.onSurfaceVariant
                 font.pointSize: Tokens.font.body.small.pointSize
             }
         }
@@ -58,8 +59,8 @@ ColumnLayout {
 
     IconTextButton {
         Layout.fillWidth: true
-        inactiveColour: Colours.palette.m3primaryContainer
-        inactiveOnColour: Colours.palette.m3onPrimaryContainer
+        inactiveColour: Colours.palette.primaryContainer
+        inactiveOnColour: Colours.palette.onPrimaryContainer
         verticalPadding: Tokens.padding.small
         text: qsTr("Clear all")
         icon: "clear_all"

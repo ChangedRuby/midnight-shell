@@ -1,0 +1,4 @@
+[
+    { "from": "gtk-3.0.css", "to": ".config/gtk-3.0/gtk.css" },
+    { "from": "gtk-4.0.css", "to": ".config/gtk-4.0/gtk.css" }
+]

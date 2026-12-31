@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.containers
 import qs.components.controls
@@ -232,7 +233,7 @@ Item {
     StyledRect {
         id: detailPanel
 
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
         radius: Tokens.rounding.large
 
         anchors.fill: parent
@@ -312,7 +313,7 @@ Item {
                 StyledText {
                     text: root.selectedWallpaper?.resolution || ""
                     font: Tokens.font.body.small
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.outline
                 }
 
                 Item {
@@ -322,7 +323,7 @@ Item {
                 StyledText {
                     text: "%1 / %2".arg(root.selectedIndex + 1).arg(root.currentResults.length)
                     font: Tokens.font.body.small
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.outline
                 }
             }
         }
@@ -353,7 +354,7 @@ Item {
         function onDownloadComplete(id, path) {
             console.log("Wallhaven: Wallpaper saved to", path);
             if (root.selectedWallpaper && root.selectedWallpaper.id === id) {
-                Wallpapers.setWallpaper(path);
+                Walls.setWallpaper(path);
                 root.detailPanelOpen = false;
             }
         }

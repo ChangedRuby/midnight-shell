@@ -17,7 +17,7 @@ MaterialIcon {
     text: {
         if (PersistentState.doNotDisturb)
             return "notifications_off";
-        if (Notifs.notClosed.length > 0)
+        if (Notifs.list.length > 0)
             return "notifications_unread";
         return "notifications";
     }

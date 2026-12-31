@@ -260,7 +260,7 @@ Singleton {
         }
 
         const tmpPath = `${Paths.cache}/wallhaven-${wallpaper.id}.tmp`;
-        const dstPath = `${Paths.wallsdir}/wallhaven-${wallpaper.id}.${ext}`;
+        const dstPath = `${LibConfig.wallpapersDir}/wallhaven-${wallpaper.id}.${ext}`;
 
         currentWallpaper = {
             id: wallpaper.id,

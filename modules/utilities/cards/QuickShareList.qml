@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.containers
 import qs.components.controls
@@ -20,7 +21,7 @@ StyledRect {
     implicitHeight: layout.implicitHeight + layout.anchors.margins * 2
 
     radius: Tokens.rounding.large
-    color: Colours.tPalette.m3surfaceContainer
+    color: Colours.tPalette.surfaceContainer
 
     ColumnLayout {
         id: layout
@@ -40,7 +41,7 @@ StyledRect {
                 }
 
                 radius: Tokens.rounding.full
-                color: QuickShare.isEnabled ? Colours.palette.m3secondary : Colours.palette.m3secondaryContainer
+                color: QuickShare.isEnabled ? Colours.palette.secondary : Colours.palette.secondaryContainer
 
                 MaterialIcon {
                     id: icon
@@ -48,7 +49,7 @@ StyledRect {
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: 1
                     text: "near_me"
-                    color: QuickShare.isEnabled ? Colours.palette.m3onSecondary : Colours.palette.m3onSecondaryContainer
+                    color: QuickShare.isEnabled ? Colours.palette.onSecondary : Colours.palette.onSecondaryContainer
                     fontStyle: Tokens.font.icon.large
                 }
             }
@@ -67,7 +68,7 @@ StyledRect {
                 StyledText {
                     Layout.fillWidth: true
                     text: QuickShare.isEnabled ? (QuickShare.isVisible ? qsTr("Visible to everyone") : qsTr("Hidden")) : qsTr("Disabled")
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.body.small
                     elide: Text.ElideRight
                     animate: true
@@ -148,7 +149,7 @@ StyledRect {
                             const date = new Date(modelData.timestamp * 1000);
                             return qsTr("%1 at %2").arg(modelData.fileName).arg(Qt.formatDateTime(date, Qt.locale()));
                         }
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         elide: Text.ElideRight
                     }
 
@@ -178,8 +179,8 @@ StyledRect {
                     IconButton {
                         icon: "delete_forever"
                         type: IconButton.Text
-                        label.color: Colours.palette.m3error
-                        stateLayer.color: Colours.palette.m3error
+                        label.color: Colours.palette.error
+                        stateLayer.color: Colours.palette.error
                         onClicked: {
                             root.props.quickShareConfirmDeletePath = modelData.filePath;
                             root.props.quickShareConfirmDeleteIndex = index;
@@ -228,7 +229,7 @@ StyledRect {
                         MaterialIcon {
                             Layout.alignment: Qt.AlignHCenter
                             text: "history_toggle_off"
-                            color: Colours.palette.m3outline
+                            color: Colours.palette.outline
                             fontStyle: Tokens.font.icon.extraLarge
 
                             opacity: root.props.quickShareListExpanded ? 1 : 0
@@ -246,7 +247,7 @@ StyledRect {
                             MaterialIcon {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: "history_toggle_off"
-                                color: Colours.palette.m3outline
+                                color: Colours.palette.outline
 
                                 opacity: !root.props.quickShareListExpanded ? 1 : 0
                                 scale: !root.props.quickShareListExpanded ? 1 : 0
@@ -259,7 +260,7 @@ StyledRect {
 
                             StyledText {
                                 text: qsTr("No recent transfers")
-                                color: Colours.palette.m3outline
+                                color: Colours.palette.outline
                             }
                         }
                     }

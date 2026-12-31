@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
@@ -72,7 +73,7 @@ Item {
             Layout.row: isBarHorizontal ? 1 : 0
 
             radius: Tokens.rounding.large
-            color: Colours.tPalette.m3surfaceContainerLow
+            color: Colours.tPalette.surfaceContainerLow
 
             ColumnLayout {
                 anchors.fill: parent
@@ -122,7 +123,7 @@ Item {
                                     anchors.fill: parent
                                     anchors.margins: 4
                                     radius: Tokens.rounding.medium
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                     onClicked: root.activeTab = tabBtn.modelData.id
                                 }
 
@@ -133,7 +134,7 @@ Item {
                                     MaterialIcon {
                                         Layout.alignment: Qt.AlignHCenter
                                         text: tabBtn.modelData.icon
-                                        color: tabBtn.active ? Colours.palette.m3primary : stateLayer.containsMouse ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
+                                        color: tabBtn.active ? Colours.palette.primary : stateLayer.containsMouse ? Colours.palette.onSurface : Colours.palette.onSurfaceVariant
                                         fontStyle: Tokens.font.icon.small
                                         fill: tabBtn.active ? 1 : 0
                                         Behavior on fill { Anim { type: Anim.DefaultEffects } }
@@ -142,7 +143,7 @@ Item {
                                     StyledText {
                                         Layout.alignment: Qt.AlignHCenter
                                         text: tabBtn.modelData.label
-                                        color: tabBtn.active ? Colours.palette.m3primary : stateLayer.containsMouse ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
+                                        color: tabBtn.active ? Colours.palette.primary : stateLayer.containsMouse ? Colours.palette.onSurface : Colours.palette.onSurfaceVariant
                                         font: Tokens.font.label.medium
                                     }
                                 }
@@ -171,7 +172,7 @@ Item {
 
                         StyledRect {
                             anchors.fill: parent
-                            color: Colours.palette.m3primary
+                            color: Colours.palette.primary
                             radius: Tokens.rounding.full
                         }
 
@@ -185,7 +186,7 @@ Item {
                 StyledRect {
                     Layout.fillWidth: true
                     implicitHeight: 1
-                    color: Colours.palette.m3outlineVariant
+                    color: Colours.palette.outlineVariant
                     visible: headerContainer.visible
                 }
 
@@ -256,7 +257,7 @@ Item {
             Layout.fillWidth: true
             implicitHeight: 1
 
-            color: Colours.tPalette.m3outlineVariant
+            color: Colours.tPalette.outlineVariant
         }
 
         // Popout Separator
@@ -268,7 +269,7 @@ Item {
             Layout.fillWidth: true
             implicitHeight: 1
 
-            color: Colours.tPalette.m3outlineVariant
+            color: Colours.tPalette.outlineVariant
         }
     }
 }

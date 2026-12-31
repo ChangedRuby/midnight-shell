@@ -34,12 +34,12 @@ fi
 
 [[ ${1:-} == --check ]] && exit 0
 
-# caelestia-cli is a runtime dependency. pacman -T is satisfied by any package that
-# provides it (the fork's midnight-cli-ruby-git, or the upstream caelestia-cli-git).
-# If nothing does, makepkg must not try to resolve it, so build without installing.
+# caelestia-cli (2.0 or newer) and caelestia-lib are AUR packages, which makepkg cannot
+# resolve. If they are missing, build without installing. pkg/caelestia-lib has a
+# caelestia-lib without the AUR package's sudoers rule.
 flags=(-fsi)
-pacman -T caelestia-cli >/dev/null || {
-    echo "note: no package provides caelestia-cli, building without dependency checks (--nodeps, no install)"
+pacman -T "caelestia-cli>=2.0.0" caelestia-lib >/dev/null || {
+    echo "note: caelestia-cli 2.0 or caelestia-lib is not installed, building without dependency checks (--nodeps, no install)"
     flags=(-f --nodeps)
 }
 

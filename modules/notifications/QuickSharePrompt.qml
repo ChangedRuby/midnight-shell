@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
@@ -19,7 +20,7 @@ StyledRect {
     implicitHeight: layout.implicitHeight + Tokens.padding.large * 2
     
     radius: Tokens.rounding.large
-    color: Colours.tPalette.m3surfaceContainerHigh
+    color: Colours.tPalette.surfaceContainerHigh
 
     opacity: active ? 1 : 0
     scale: active ? 1 : 0
@@ -36,7 +37,7 @@ StyledRect {
 
             MaterialIcon {
                 text: "near_me"
-                color: Colours.palette.m3primary
+                color: Colours.palette.primary
                 fontStyle: Tokens.font.icon.large
             }
 
@@ -49,7 +50,7 @@ StyledRect {
 
         StyledText {
             text: qsTr("%1 wants to share '%2' (%3) with you.").arg(root.deviceName).arg(root.fileName).arg(root.fileSize)
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             font: Tokens.font.body.medium
             Layout.fillWidth: true
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere

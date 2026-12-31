@@ -5,6 +5,7 @@ import Quickshell.Io
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import Caelestia.State
 import qs.services
 import qs.utils
@@ -15,6 +16,12 @@ Scope {
     readonly property bool enabled: RuntimeState.gameMode
 
     property bool _autoEnabled: false
+
+    Binding {
+        target: Colours
+        property: "forceOpaque"
+        value: RuntimeState.gameMode && GlobalConfig.utilities.gameMode.disableShellTransparency
+    }
 
     function evaluateAutoEnable(): void {
         const regexes = GlobalConfig.utilities.gameMode.autoEnableRegexes;
@@ -121,7 +128,7 @@ Scope {
         target: Hypr
     }
 
-    IpcHandler {
+    InternalIpc.Handler {
         function isEnabled(): bool {
             return RuntimeState.gameMode;
         }

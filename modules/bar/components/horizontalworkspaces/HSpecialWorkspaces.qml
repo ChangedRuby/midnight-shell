@@ -1,0 +1,524 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Hyprland
+import Caelestia.Config
+import Caelestia.Scheme
+import qs.components
+import qs.components.effects
+import qs.services
+import qs.utils
+import qs.modules.bar.components.workspaces
+
+Item {
+    id: root
+
+    required property ShellScreen screen
+    readonly property HyprlandMonitor monitor: Hypr.monitorFor(screen)
+    readonly property string activeSpecial: monitor?.lastIpcObject.specialWorkspace?.name ?? ""
+
+    readonly property bool isHorizontal: Config.bar.position === "top" || Config.bar.position === "bottom"
+
+    // (Removed root-level 'size' property that was causing the 'label is not defined' error)
+
+    layer.enabled: true
+    layer.effect: Mask {
+        maskSource: mask
+    }
+
+    Item {
+        id: mask
+
+        anchors.fill: parent
+        layer.enabled: true
+        visible: false
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Tokens.rounding.full
+
+            gradient: Gradient {
+                orientation: isHorizontal ? Gradient.Horizontal : Gradient.Vertical
+
+                GradientStop {
+                    position: 0
+                    color: Qt.rgba(0, 0, 0, 0)
+                }
+                GradientStop {
+                    position: 0.3
+                    color: Qt.rgba(0, 0, 0, 1)
+                }
+                GradientStop {
+                    position: 0.7
+                    color: Qt.rgba(0, 0, 0, 1)
+                }
+                GradientStop {
+                    position: 1
+                    color: Qt.rgba(0, 0, 0, 0)
+                }
+            }
+        }
+
+        Rectangle {
+            anchors.top: parent.top
+            anchors.bottom: isHorizontal ? parent.bottom : undefined
+            anchors.left: parent.left
+            anchors.right: isHorizontal ? undefined : parent.right
+
+            radius: Tokens.rounding.full
+            // Changed undefined to 0 to fix "Unable to assign [undefined] to double"
+            implicitWidth: isHorizontal ? parent.width / 2 : 0
+            implicitHeight: isHorizontal ? 0 : parent.height / 2
+            opacity: isHorizontal ? (view.contentX > 0 ? 0 : 1) : (view.contentY > 0 ? 0 : 1)
+
+            Behavior on opacity {
+                Anim {
+                    type: Anim.DefaultEffects
+                }
+            }
+        }
+
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.top: isHorizontal ? parent.top : undefined
+            anchors.right: parent.right
+            anchors.left: isHorizontal ? undefined : parent.left
+
+            radius: Tokens.rounding.full
+            implicitWidth: isHorizontal ? parent.width / 2 : 0
+            implicitHeight: isHorizontal ? 0 : parent.height / 2
+            opacity: isHorizontal ? (view.contentX < view.contentWidth - parent.width + Tokens.padding.extraSmall ? 0 : 1) : (view.contentY < view.contentHeight - parent.height + Tokens.padding.extraSmall ? 0 : 1)
+
+            Behavior on opacity {
+                Anim {
+                    type: Anim.DefaultEffects
+                }
+            }
+        }
+    }
+
+    ListView {
+        id: view
+
+        anchors.fill: parent
+        spacing: Tokens.spacing.medium
+        interactive: false
+
+        orientation: isHorizontal ? ListView.Horizontal : ListView.Vertical
+
+        currentIndex: model.values.findIndex(w => w.name === root.activeSpecial)
+        onCurrentIndexChanged: currentIndex = Qt.binding(() => model.values.findIndex(w => w.name === root.activeSpecial))
+
+        model: ScriptModel {
+            values: Hypr.workspaces.values.filter(w => Hypr.isSpecialWorkspace(w) && (!Config.bar.workspaces.perMonitor || w.monitor === root.monitor))
+        }
+
+        preferredHighlightBegin: 0
+        preferredHighlightEnd: isHorizontal ? width : height
+        highlightRangeMode: ListView.StrictlyEnforceRange
+
+        highlightFollowsCurrentItem: false
+
+        highlight: Item {
+            x: isHorizontal ? (view.currentItem?.x ?? 0) : 0
+            y: isHorizontal ? 0 : (view.currentItem?.y ?? 0)
+            implicitWidth: isHorizontal ? ((view.currentItem as SpecialWsDelegate)?.size ?? 0) : 0
+            implicitHeight: isHorizontal ? 0 : ((view.currentItem as SpecialWsDelegate)?.size ?? 0)
+
+            Behavior on x {
+                enabled: isHorizontal
+
+                Anim {}
+            }
+
+            Behavior on y {
+                enabled: !isHorizontal
+
+                Anim {}
+            }
+        }
+
+        delegate: SpecialWsDelegate {}
+
+        add: Transition {
+            Anim {
+                properties: "scale"
+                from: 0
+                to: 1
+                easing: Tokens.anim.standardDecel
+            }
+        }
+
+        remove: Transition {
+            Anim {
+                property: "scale"
+                to: 0.5
+                type: Anim.StandardSmall
+            }
+            Anim {
+                property: "opacity"
+                to: 0
+                type: Anim.StandardSmall
+            }
+        }
+
+        move: Transition {
+            Anim {
+                properties: "scale"
+                to: 1
+                easing: Tokens.anim.standardDecel
+            }
+            Anim {
+                properties: "x,y"
+            }
+        }
+
+        displaced: Transition {
+            Anim {
+                properties: "scale"
+                to: 1
+                easing: Tokens.anim.standardDecel
+            }
+            Anim {
+                properties: "x,y"
+            }
+        }
+    }
+
+    Loader {
+        asynchronous: true
+        active: Config.bar.workspaces.activeIndicator
+        anchors.fill: parent
+
+        sourceComponent: Item {
+            ClipRect {
+                id: indicator
+
+                anchors.left: isHorizontal ? undefined : parent.left
+                anchors.right: isHorizontal ? undefined : parent.right
+                anchors.top: isHorizontal ? parent.top : undefined
+                anchors.bottom: isHorizontal ? parent.bottom : undefined
+
+                x: isHorizontal ? ((view.currentItem?.x ?? 0) - view.contentX) : 0
+                y: isHorizontal ? 0 : ((view.currentItem?.y ?? 0) - view.contentY)
+                implicitWidth: isHorizontal ? ((view.currentItem as SpecialWsDelegate)?.size ?? 0) : view.width
+                implicitHeight: isHorizontal ? view.height : ((view.currentItem as SpecialWsDelegate)?.size ?? 0)
+
+                color: Colours.palette.tertiary
+                radius: Tokens.rounding.full
+
+                Colouriser {
+                    source: view
+                    sourceColor: Colours.palette.onSurface
+                    colorizationColor: Colours.palette.onTertiary
+
+                    anchors.horizontalCenter: isHorizontal ? undefined : parent.horizontalCenter
+                    anchors.verticalCenter: isHorizontal ? parent.verticalCenter : undefined
+
+                    x: isHorizontal ? -indicator.x : 0
+                    y: isHorizontal ? 0 : -indicator.y
+                    implicitWidth: view.width
+                    implicitHeight: view.height
+                }
+
+                Behavior on x {
+                    enabled: isHorizontal
+
+                    Anim {
+                        type: Anim.Emphasized
+                    }
+                }
+
+                Behavior on y {
+                    enabled: !isHorizontal
+
+                    Anim {
+                        type: Anim.Emphasized
+                    }
+                }
+
+                Behavior on implicitWidth {
+                    enabled: isHorizontal
+
+                    Anim {
+                        type: Anim.Emphasized
+                    }
+                }
+
+                Behavior on implicitHeight {
+                    enabled: !isHorizontal
+
+                    Anim {
+                        type: Anim.Emphasized
+                    }
+                }
+            }
+        }
+    }
+
+    // Real app icons, above the active indicator so it does not tint them.
+    // Same model, geometry and scroll as `view`; draws only the real icons.
+    Loader {
+        anchors.fill: parent
+        active: Config.bar.workspaces.appIcons && Config.bar.workspaces.showWindowsOnSpecialWorkspaces
+
+        sourceComponent: ListView {
+            id: realIconsView
+
+            spacing: view.spacing
+            interactive: false
+            orientation: view.orientation
+            model: view.model
+            delegate: SpecialWsDelegate {
+                realIconsLayer: true
+            }
+
+            // `view` is dragged by moving its contentItem; follow it.
+            Binding {
+                target: realIconsView.contentItem
+                property: isHorizontal ? "x" : "y"
+                value: isHorizontal ? view.contentItem.x : view.contentItem.y
+            }
+        }
+    }
+
+    MouseArea {
+        property real startPos
+
+        anchors.fill: view
+
+        drag.target: view.contentItem
+
+        drag.axis: isHorizontal ? Drag.XAxis : Drag.YAxis
+        drag.maximumX: 0
+        drag.minimumX: isHorizontal ? Math.min(0, view.width - view.contentWidth - Tokens.padding.small) : 0
+        drag.maximumY: 0
+        drag.minimumY: isHorizontal ? 0 : Math.min(0, view.height - view.contentHeight - Tokens.padding.extraSmall)
+
+        onPressed: event => startPos = isHorizontal ? event.x : event.y
+
+        onClicked: event => {
+            const currentPos = isHorizontal ? event.x : event.y;
+            if (Math.abs(currentPos - startPos) > drag.threshold)
+                return;
+
+            const ws = view.itemAt(event.x, event.y) as SpecialWsDelegate;
+            if (ws?.modelData)
+                Hypr.toggleSpecial(ws.modelData.name);
+            else
+                Hypr.toggleSpecial("special");
+        }
+    }
+
+    component SpecialWsDelegate: GridLayout {
+        id: ws
+
+        required property HyprlandWorkspace modelData
+        readonly property int size: isHorizontal ? (label.Layout.preferredWidth + (hasWindows ? windows.implicitWidth + Tokens.padding.extraSmall : 0)) : (label.Layout.preferredHeight + (hasWindows ? windows.implicitHeight + Tokens.padding.extraSmall : 0))
+        property int wsId
+        property string icon
+        property bool hasWindows
+        // True for the copy that only shows real app icons (see WindowIcon.qml).
+        property bool realIconsLayer: false
+
+        columns: isHorizontal ? -1 : 1
+        rows: isHorizontal ? 1 : -1
+        flow: isHorizontal ? GridLayout.LeftToRight : GridLayout.TopToBottom
+
+        // The parent is the contentItem of whichever list holds this delegate.
+        anchors.left: isHorizontal || !parent ? undefined : parent.left
+        anchors.right: isHorizontal || !parent ? undefined : parent.right
+        anchors.top: isHorizontal && parent ? parent.top : undefined
+        anchors.bottom: isHorizontal ? parent.bottom : undefined
+
+        columnSpacing: 0
+        rowSpacing: 0
+
+        Component.onCompleted: {
+            wsId = modelData.id;
+            icon = Icons.getSpecialWsIcon(modelData.name);
+            hasWindows = Config.bar.workspaces.showWindowsOnSpecialWorkspaces && modelData.lastIpcObject.windows > 0;
+        }
+
+        Connections {
+            function onIdChanged(): void {
+                if (ws.modelData)
+                    ws.wsId = ws.modelData.id;
+            }
+
+            function onNameChanged(): void {
+                if (ws.modelData)
+                    ws.icon = Icons.getSpecialWsIcon(ws.modelData.name);
+            }
+
+            function onLastIpcObjectChanged(): void {
+                if (ws.modelData) {
+                    ws.hasWindows = root.Config.bar.workspaces.showWindowsOnSpecialWorkspaces && ws.modelData.lastIpcObject.windows > 0;
+                    ws.wsId = ws.modelData.id;
+                }
+            }
+
+            target: ws.modelData
+        }
+
+        Connections {
+            function onShowWindowsOnSpecialWorkspacesChanged(): void {
+                if (ws.modelData)
+                    ws.hasWindows = root.Config.bar.workspaces.showWindowsOnSpecialWorkspaces && ws.modelData.lastIpcObject.windows > 0;
+            }
+
+            target: root.Config.bar.workspaces
+        }
+
+        Loader {
+            id: label
+
+            asynchronous: true
+            // Hidden, not unloaded, in the real-icons copy so both lists keep the same size.
+            opacity: ws.realIconsLayer ? 0 : 1
+
+            Layout.alignment: isHorizontal ? (Qt.AlignVCenter | Qt.AlignLeft) : (Qt.AlignHCenter | Qt.AlignTop)
+            Layout.preferredWidth: isHorizontal ? Tokens.sizes.bar.innerWidth : -1
+            Layout.preferredHeight: isHorizontal ? -1 : Tokens.sizes.bar.innerWidth
+
+            sourceComponent: ws.icon.length === 1 ? letterComp : iconComp
+
+            Component {
+                id: iconComp
+
+                MaterialIcon {
+                    anchors.fill: parent
+                    fill: 1
+                    text: ws.icon
+                    verticalAlignment: Qt.AlignVCenter
+                    horizontalAlignment: Qt.AlignHCenter
+                }
+            }
+
+            Component {
+                id: letterComp
+
+                StyledText {
+                    anchors.fill: parent
+                    text: ws.icon
+                    verticalAlignment: Qt.AlignVCenter
+                    horizontalAlignment: Qt.AlignHCenter
+                }
+            }
+        }
+
+        Loader {
+            id: windows
+
+            asynchronous: true
+
+            Layout.alignment: isHorizontal ? Qt.AlignVCenter : Qt.AlignHCenter
+            Layout.fillWidth: isHorizontal && enabled
+            Layout.fillHeight: !isHorizontal && enabled
+
+            visible: active
+            active: ws.hasWindows
+
+            sourceComponent: isHorizontal ? rowComponent : columnComponent
+
+            Behavior on Layout.preferredHeight {
+                enabled: !isHorizontal
+
+                Anim {}
+            }
+        }
+
+        // MOVED COMPONENTS INSIDE DELEGATE: This fixes the "ws is not defined" error
+        Component {
+            id: columnComponent
+
+            Column {
+                spacing: 0
+
+                add: Transition {
+                    Anim {
+                        properties: "scale"
+                        from: 0
+                        to: 1
+                        easing: Tokens.anim.standardDecel
+                    }
+                }
+
+                move: Transition {
+                    Anim {
+                        properties: "scale"
+                        to: 1
+                        easing: Tokens.anim.standardDecel
+                    }
+                    Anim {
+                        properties: "x,y"
+                    }
+                }
+
+                Repeater {
+                    model: ScriptModel {
+                        values: {
+                            const windows = Hypr.toplevelsForWsId(ws.wsId, GlobalConfig.bar.workspaces.ignoredTags);
+                            const maxIcons = root.Config.bar.workspaces.maxWindowIcons;
+                            return maxIcons > 0 ? windows.slice(0, maxIcons) : windows;
+                        }
+                    }
+
+                    WindowIcon {
+                        required property var modelData
+
+                        wmClass: modelData.lastIpcObject?.class ?? ""
+                        separateRealLayer: Config.bar.workspaces.appIcons
+                        realLayer: ws.realIconsLayer
+                    }
+                }
+            }
+        }
+
+        Component {
+            id: rowComponent
+
+            Row {
+                spacing: 0
+                add: Transition {
+                    Anim {
+                        properties: "scale"
+                        from: 0
+                        to: 1
+                        easing: Tokens.anim.standardDecel
+                    }
+                }
+                move: Transition {
+                    Anim {
+                        properties: "scale"
+                        to: 1
+                        easing: Tokens.anim.standardDecel
+                    }
+                    Anim {
+                        properties: "x,y"
+                    }
+                }
+
+                Repeater {
+                    model: ScriptModel {
+                        values: {
+                            const windows = Hypr.toplevelsForWsId(ws.wsId, GlobalConfig.bar.workspaces.ignoredTags);
+                            const maxIcons = root.Config.bar.workspaces.maxWindowIcons;
+                            return maxIcons > 0 ? windows.slice(0, maxIcons) : windows;
+                        }
+                    }
+
+                    WindowIcon {
+                        required property var modelData
+
+                        wmClass: modelData.lastIpcObject?.class ?? ""
+                        separateRealLayer: Config.bar.workspaces.appIcons
+                        realLayer: ws.realIconsLayer
+                    }
+                }
+            }
+        }
+    }
+}

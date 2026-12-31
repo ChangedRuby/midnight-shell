@@ -2,9 +2,12 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
-import QtQuick.Layouts
 import Quickshell
+import Quickshell.Hyprland
+import Caelestia
+import Caelestia.Components
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.services
 
@@ -14,25 +17,63 @@ ClipRect {
     required property ShellScreen screen
     required property bool fullscreen
 
-    readonly property bool onSpecial: (Hypr.monitorFor(screen))?.lastIpcObject.specialWorkspace?.name !== ""
-    readonly property int activeWsId: (Hypr.monitorFor(screen).activeWorkspace?.id ?? 1)
+    readonly property HyprlandMonitor monitor: Hypr.monitorFor(screen)
+    readonly property bool onSpecial: !!Hypr.specialWorkspaceFor(monitor)
+    readonly property string activeWsAddress: monitor?.activeWorkspace?.address ?? ""
+    readonly property int activeWsIdx: activeWsAddress ? workspaceIndex(activeWsAddress) : -1
+    readonly property int shown: Math.max(1, Config.bar.workspaces.shown)
 
-    readonly property var occupied: {
-        const occ = {};
-        for (const ws of Hypr.workspaces.values)
-            occ[ws.id] = ws.lastIpcObject.windows > 0;
-        return occ;
+    readonly property var wsAddresses: {
+        if (Config.bar.workspaces.showUnoccupied)
+            return Array.from({
+                length: shown
+            }, (_, i) => String(i + 1));
+
+        const allMonitors = !Config.bar.workspaces.perMonitor;
+        const ignoredTags = GlobalConfig.bar.workspaces.ignoredTags;
+        const workspaces = Hypr.workspaces.values.filter(w => Number.isInteger(Number(w.address)) && (allMonitors || w.monitor === root.monitor) && (w.address === activeWsAddress || w.toplevels.values.some(t => !Hypr.isToplevelIgnored(t, ignoredTags))));
+        const currentIdx = workspaces.findIndex(w => w.address === activeWsAddress);
+        if (currentIdx < 0)
+            return [];
+
+        const end = CUtils.clamp(currentIdx + 1, Math.min(shown, workspaces.length), workspaces.length);
+        const start = Math.max(0, end - shown);
+
+        return workspaces.slice(start, end).map(w => w.address);
     }
-    readonly property int groupOffset: Math.floor((activeWsId - 1) / Config.bar.workspaces.shown) * Config.bar.workspaces.shown
+
+    readonly property var workspaces: {
+        CUtils.dependency(workspaces.itemsDirty);
+        return wsAddresses.map(ws => workspaces.itemAtIndex(workspaceIndex(ws)));
+    }
+
+    // Only relevant for when showUnoccupied is true
+    readonly property int groupOffset: {
+        if (!Config.bar.workspaces.showUnoccupied)
+            return 0;
+        return Math.floor((Math.max(1, Number(activeWsAddress) || 0) - 1) / shown) * shown;
+    }
 
     property real blur: onSpecial ? 1 : 0
 
-    readonly property bool isHorizontal: Config.bar.position === "top" || Config.bar.position === "bottom"
+    function workspaceIndex(ws: string): int {
+        if (!Config.bar.workspaces.showUnoccupied)
+            return wsAddresses.indexOf(ws);
 
-    implicitWidth: isHorizontal ? (layout.implicitWidth + Tokens.padding.small) : Tokens.sizes.bar.innerWidth
-    implicitHeight: isHorizontal ? Tokens.sizes.bar.innerWidth : (layout.implicitHeight + Tokens.padding.small)
+        const number = Number(ws);
+        if (!Number.isInteger(number))
+            return -1;
 
-    color: Colours.tPalette.m3surfaceContainer
+        let index = number - 1;
+        while (index < 0)
+            index += shown;
+        return index % shown;
+    }
+
+    implicitWidth: Tokens.sizes.bar.innerWidth
+    implicitHeight: workspaces.layoutHeight + workspaces.anchors.margins * 2
+
+    color: Colours.tPalette.surfaceContainer
     radius: Tokens.rounding.full
 
     Item {
@@ -50,91 +91,129 @@ ClipRect {
 
         Loader {
             asynchronous: true
-            active: Config.bar.workspaces.occupiedBg
+            opacity: Config.bar.workspaces.occupiedBg ? 1 : 0
+            active: opacity > 0
 
             anchors.fill: parent
             anchors.margins: Tokens.padding.extraSmall
 
             sourceComponent: OccupiedBg {
-                workspaces: workspaces
-                occupied: root.occupied
-                groupOffset: root.groupOffset
+                workspaces: root.workspaces
+                wsSpacing: workspaces.spacing
+            }
+
+            Behavior on opacity {
+                Anim {
+                    type: Anim.DefaultEffects
+                }
             }
         }
 
-        GridLayout {
-            id: layout
+        LazyListView {
+            id: workspaces
 
-            anchors.centerIn: parent
-            columns: isHorizontal ? -1 : 1
-            rows: isHorizontal ? 1 : -1
-            flow: isHorizontal ? GridLayout.LeftToRight : GridLayout.TopToBottom
-            columnSpacing: Math.floor(Tokens.spacing.small)
-            rowSpacing: Math.floor(Tokens.spacing.small)
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: Tokens.padding.extraSmall
+            implicitHeight: contentHeight
 
-            Repeater {
-                id: workspaces
+            spacing: Tokens.spacing.extraSmall
+            removeDuration: Tokens.anim.durations.expressiveDefaultEffects
 
-                model: Config.bar.workspaces.shown
+            model: ScriptModel {
+                values: root.wsAddresses
+            }
 
-                Workspace {
-                    activeWsId: root.activeWsId
-                    occupied: root.occupied
-                    groupOffset: root.groupOffset
+            delegate: Workspace {
+                activeWsAddress: root.activeWsAddress
+                ws: String(Config.bar.workspaces.showUnoccupied ? root.groupOffset + index + 1 : modelData)
+                monitor: root.monitor
+
+                displayType: Config.bar.workspaces.displayType
+                showWindows: Config.bar.workspaces.showWindows
+                iconRules: GlobalConfig.bar.workspaces.workspaceIcons
+                activeLabel: Config.bar.workspaces.activeLabel
+                occupiedLabel: Config.bar.workspaces.occupiedLabel
+                label: Config.bar.workspaces.label
+            }
+        }
+
+        Loader {
+            asynchronous: true
+            opacity: Config.bar.workspaces.showUnoccupied ? 0 : 1
+            active: opacity > 0
+
+            anchors.fill: parent
+            anchors.margins: Tokens.padding.extraSmall
+
+            sourceComponent: GapMarkers {
+                workspaces: root.workspaces
+                wsSpacing: workspaces.spacing
+            }
+
+            Behavior on opacity {
+                Anim {
+                    type: Anim.DefaultEffects
                 }
             }
         }
 
         Loader {
             asynchronous: true
-            anchors.horizontalCenter: isHorizontal ? undefined : parent.horizontalCenter
-            anchors.verticalCenter: isHorizontal ? parent.verticalCenter : undefined
+            anchors.left: workspaces.left
+            anchors.right: workspaces.right
             active: Config.bar.workspaces.activeIndicator
 
             sourceComponent: ActiveIndicator {
-                activeWsId: root.activeWsId
-                workspaces: workspaces
-                mask: layout
-                fullscreen: root.fullscreen
+                activeWs: {
+                    CUtils.dependency(workspaces.itemsDirty);
+                    return workspaces.itemAtIndex(root.activeWsIdx) as Workspace;
+                }
+                mask: workspaces
             }
         }
 
         // Real app icons, above the active indicator so it does not tint them.
-        // Same geometry as `layout`; its workspaces draw only the real icons.
+        // Same model and geometry as `workspaces`; its delegates draw only the real icons.
         Loader {
-            anchors.centerIn: parent
+            anchors.left: workspaces.left
+            anchors.right: workspaces.right
+            anchors.top: workspaces.top
             active: Config.bar.workspaces.appIcons && Config.bar.workspaces.showWindows
 
-            sourceComponent: GridLayout {
-                columns: isHorizontal ? -1 : 1
-                rows: isHorizontal ? 1 : -1
-                flow: isHorizontal ? GridLayout.LeftToRight : GridLayout.TopToBottom
-                columnSpacing: Math.floor(Tokens.spacing.small)
-                rowSpacing: Math.floor(Tokens.spacing.small)
+            sourceComponent: LazyListView {
+                implicitHeight: contentHeight
+                spacing: workspaces.spacing
+                removeDuration: workspaces.removeDuration
 
-                Repeater {
-                    model: Config.bar.workspaces.shown
+                model: ScriptModel {
+                    values: root.wsAddresses
+                }
 
-                    Workspace {
-                        activeWsId: root.activeWsId
-                        occupied: root.occupied
-                        groupOffset: root.groupOffset
-                        realIconsLayer: true
-                    }
+                delegate: Workspace {
+                    activeWsAddress: root.activeWsAddress
+                    ws: String(Config.bar.workspaces.showUnoccupied ? root.groupOffset + index + 1 : modelData)
+                    monitor: root.monitor
+                    realIconsLayer: true
+
+                    displayType: Config.bar.workspaces.displayType
+                    showWindows: Config.bar.workspaces.showWindows
+                    iconRules: GlobalConfig.bar.workspaces.workspaceIcons
                 }
             }
         }
 
         MouseArea {
-            anchors.fill: layout
+            anchors.fill: workspaces
             onClicked: event => {
-                const ws = (layout.childAt(event.x, event.y) as Workspace)?.ws;
+                const ws = (workspaces.itemAt(event.x, event.y) as Workspace)?.ws;
                 if (!ws)
                     return;
-                if (Hypr.activeWsId !== ws)
-                    Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = "${ws}" })` : `workspace ${ws}`);
+                if (Hypr.focusedWorkspace?.address !== ws)
+                    Hypr.focusWorkspace(ws);
                 else
-                    Hypr.dispatch(Hypr.usingLua ? 'hl.dsp.workspace.toggle_special("special")' : "togglespecialworkspace special");
+                    Hypr.toggleSpecial("special");
             }
         }
 
@@ -152,22 +231,31 @@ ClipRect {
     Loader {
         id: specialWs
 
-        asynchronous: true
-
         anchors.fill: parent
-        anchors.margins: Tokens.padding.extraSmall
 
+        asynchronous: true
         active: opacity > 0
-
-        scale: root.onSpecial ? 1 : 0.5
         opacity: root.onSpecial ? 1 : 0
 
-        sourceComponent: SpecialWorkspaces {
-            screen: root.screen
-        }
+        sourceComponent: Item {
+            StyledRect {
+                anchors.fill: parent
+                radius: Tokens.rounding.full
+                color: Qt.alpha("black", Colours.mode === ColoursImpl.Light ? 0 : 0.2)
+            }
 
-        Behavior on scale {
-            Anim {}
+            SpecialWorkspaces {
+                anchors.fill: parent
+                anchors.margins: Tokens.padding.extraSmall
+                monitor: root.monitor
+
+                scale: 0.5
+                Component.onCompleted: scale = Qt.binding(() => root.onSpecial ? 1 : 0.5)
+
+                Behavior on scale {
+                    Anim {}
+                }
+            }
         }
 
         Behavior on opacity {
@@ -181,5 +269,9 @@ ClipRect {
         Anim {
             type: Anim.StandardSmall
         }
+    }
+
+    Behavior on implicitHeight {
+        Anim {}
     }
 }

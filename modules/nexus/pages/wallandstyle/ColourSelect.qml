@@ -3,11 +3,11 @@ import QtQuick.Layouts
 import Quickshell
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
 import qs.modules.nexus.common
-import qs.modules.launcher.services
 
 PageBase {
     id: root
@@ -15,61 +15,72 @@ PageBase {
     title: Tr.tr("Colours")
     isSubPage: true
 
-    readonly property list<var> variantData: [
-        { name: "vibrant", label: qsTr("Vibrant") },
-        { name: "tonalspot", label: qsTr("Tonal Spot") },
-        { name: "expressive", label: qsTr("Expressive") },
-        { name: "fidelity", label: qsTr("Fidelity") },
-        { name: "content", label: qsTr("Content") },
-        { name: "fruitsalad", label: qsTr("Fruit Salad") },
-        { name: "rainbow", label: qsTr("Rainbow") },
-        { name: "neutral", label: qsTr("Neutral") },
-        { name: "monochrome", label: qsTr("Monochrome") }
-    ]
+    function prettyName(name: string): string {
+        return name.split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+    }
 
     ColumnLayout {
+        id: layout
+
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         width: root.cappedWidth
         spacing: Tokens.spacing.extraSmall / 2
 
+        // A dynamic scheme's flavours are what used to be its variants
+        readonly property var currentScheme: Colours.schemes.find(s => s.name === Colours.scheme) ?? null
+
         Variants {
             id: schemeItems
-            model: Schemes.list
+
+            model: Colours.schemes.map(s => s.name)
+
             MenuItem {
-                required property var modelData
-                text: `${modelData.name} ${modelData.flavour}`
+                required property string modelData
+
+                text: root.prettyName(modelData)
                 onClicked: {
-                    Quickshell.execDetached(["caelestia", "scheme", "set", "-n", modelData.name, "-f", modelData.flavour]);
+                    const scheme = Colours.schemes.find(s => s.name === modelData);
+                    const flavours = scheme.flavours.map(f => f.flavour);
+                    Colours.setScheme(modelData, flavours.includes(Colours.flavour) ? Colours.flavour : flavours[0]);
                 }
             }
         }
 
         Variants {
-            id: variantItems
-            model: root.variantData
+            id: flavourItems
+
+            model: layout.currentScheme?.flavours.map(f => f.flavour) ?? []
+
             MenuItem {
-                required property var modelData
-                text: modelData.label
-                onClicked: {
-                    Quickshell.execDetached(["caelestia", "scheme", "set", "-v", modelData.name]);
-                }
+                required property string modelData
+
+                text: root.prettyName(modelData)
+                onClicked: Colours.setFlavour(modelData)
             }
         }
 
         SectionHeader {
             first: true
-            text: qsTr("General")
+            text: Tr.tr("General")
         }
 
         ToggleRow {
             first: true
+            Layout.fillWidth: true
+            text: Tr.tr("Smart scheme mode")
+            subtext: Tr.tr("Pick light or dark mode based on the wallpaper")
+            checked: LibConfig.smartMode
+            onToggled: LibConfig.smartMode = checked
+        }
+
+        ToggleRow {
             last: true
             Layout.fillWidth: true
-            text: qsTr("Smart colour scheme")
-            subtext: qsTr("Derive theme mode and variant from the wallpaper")
-            checked: GlobalConfig.services.smartScheme
-            onToggled: GlobalConfig.services.smartScheme = checked
+            text: Tr.tr("Smart scheme flavour")
+            subtext: Tr.tr("Derive the dynamic scheme flavour from the wallpaper")
+            checked: LibConfig.smartFlavour
+            onToggled: LibConfig.smartFlavour = checked
         }
 
         SectionHeader {
@@ -81,41 +92,17 @@ PageBase {
             label: qsTr("Colour Scheme")
             subtext: qsTr("Select your base colour scheme style")
             menuItems: schemeItems.instances
-            active: {
-                const current = Colours.scheme + " " + Colours.flavour;
-                const list = menuItems;
-                for (let i = 0; i < list.length; i++) {
-                    if (list[i].text === current)
-                        return list[i];
-                }
-                return null;
-            }
-            fallbackText: Colours.scheme + " " + Colours.flavour
+            active: menuItems.find(m => m.modelData === Colours.scheme) ?? null
+            fallbackText: root.prettyName(Colours.scheme)
         }
 
         SelectRow {
             last: true
             label: qsTr("Scheme Variant")
             subtext: qsTr("Select the color distribution algorithm")
-            menuItems: variantItems.instances
-            active: {
-                const current = Colours.variant;
-                let match = null;
-                for (let i = 0; i < root.variantData.length; i++) {
-                    if (root.variantData[i].name === current) {
-                        match = root.variantData[i];
-                        break;
-                    }
-                }
-                if (!match) return null;
-                const list = menuItems;
-                for (let i = 0; i < list.length; i++) {
-                    if (list[i].text === match.label)
-                        return list[i];
-                }
-                return null;
-            }
-            fallbackText: Colours.variant
+            menuItems: flavourItems.instances
+            active: menuItems.find(m => m.modelData === Colours.flavour) ?? null
+            fallbackText: root.prettyName(Colours.flavour)
         }
     }
 }

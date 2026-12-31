@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Caelestia
+import Caelestia.Scheme
 import Caelestia.Services
 import qs.utils
 import qs.services
@@ -92,8 +93,6 @@ Item {
     Connections {
         target: Colours
         function onSchemeChanged() { root.updatePresence(); }
-        function onLightChanged() { root.updatePresence(); }
-        function onVariantChanged() { root.updatePresence(); }
     }
 
     property string currentSteamAppId: ""
@@ -185,9 +184,9 @@ Item {
             let detailsStr = os;
             if (kernel) detailsStr += " • " + kernel;
 
-            let schemeName = Colours.scheme || (Colours.light ? "Light Mode" : "Dark Mode");
+            let schemeName = Colours.scheme || (Colours.mode === ColoursImpl.Light ? "Light Mode" : "Dark Mode");
             let stateStr = "Scheme: " + schemeName;
-            if (Colours.variant) stateStr += " | Variant: " + Colours.variant;
+            if (Colours.flavour) stateStr += " | Variant: " + Colours.flavour;
 
             root.sendActivity({
                 name: "MiDnight Shell" + qsVersion,

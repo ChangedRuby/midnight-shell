@@ -3,8 +3,9 @@ import Quickshell
 import Quickshell.Io
 import Caelestia
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
-import qs.components.images
+import qs.components.widgets
 import qs.services
 import qs.modules.launcher.services
 
@@ -115,7 +116,7 @@ Item {
                 anchors.centerIn: parent
                 text: GlobalConfig.launcher.favouriteClips && GlobalConfig.launcher.favouriteClips.includes(String(root.modelData?.id)) ? "favorite" : "favorite_border"
                 fill: GlobalConfig.launcher.favouriteClips && GlobalConfig.launcher.favouriteClips.includes(String(root.modelData?.id)) ? 1 : 0
-                color: favIcon.containsMouse ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                color: favIcon.containsMouse ? Colours.palette.primary : Colours.palette.onSurfaceVariant
             }
         }
     }

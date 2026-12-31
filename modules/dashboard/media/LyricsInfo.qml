@@ -8,6 +8,7 @@ import Caelestia.Services
 import qs.components
 import qs.services
 import "../../../components/controls"
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -21,7 +22,7 @@ Item {
     BlobGroup {
         id: blobGroup
 
-        color: Colours.palette.m3surfaceContainerHighest
+        color: Colours.palette.surfaceContainerHighest
         smoothing: root.Tokens.rounding.medium
         cornerFill: false
 
@@ -153,7 +154,7 @@ Item {
                 StyledText {
                     // TRANSLATORS: %1 = lyrics backend name, e.g. LRCLIB
                     text: Tr.tr("Backend: %1").arg(CUtils.enumToString(Lyrics, "backend"))
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     animate: true
                 }
 
@@ -165,7 +166,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.maximumWidth: Tokens.sizes.dashboard.mediaTabWidth / 2
                         text: qsTr("Selected candidate: %1 | %2 | %3").arg(Lyrics.selectedCandidate.title).arg(Lyrics.selectedCandidate.artist).arg(Lyrics.selectedCandidate.album)
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         animate: true
                     }
@@ -184,7 +185,7 @@ Item {
                     StyledText {
                         Layout.fillWidth: true
                         text: qsTr("Offset: %1 ms").arg(Math.round(Lyrics.offset))
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         animate: true
                     }
 
@@ -213,7 +214,7 @@ Item {
                     id: placeholderText
 
                     text: Lyrics.loading ? Tr.tr("Loading...") : Tr.tr("No lyrics found")
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.body.medium
                     animate: true
                 }

@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.services
 import qs.modules.bar.popouts as BarPopouts
@@ -222,7 +223,7 @@ Item {
                                 width: Tokens.spacing.medium
                                 height: Tokens.spacing.small
                                 radius: Tokens.rounding.full
-                                color: Colours.palette.m3surfaceVariant
+                                color: Colours.palette.surfaceContainerHighest
                             }
                         }
                     }
@@ -231,7 +232,7 @@ Item {
                         width: Tokens.spacing.medium
                         height: Tokens.spacing.small
                         radius: Tokens.rounding.full
-                        color: Colours.palette.m3primary
+                        color: Colours.palette.primary
                         x: mediaLayout.currentIndex * (Tokens.spacing.medium + Tokens.spacing.small)
                         
                         Behavior on x { Anim { type: Anim.DefaultEffects } }

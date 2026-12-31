@@ -4,6 +4,7 @@ import Caelestia.Config
 import qs.components
 import qs.services
 import "weather"
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -58,7 +59,7 @@ Item {
 
                     bottomRightRadius: Tokens.rounding.extraLarge
                     radius: Tokens.rounding.medium
-                    color: Colours.tPalette.m3surfaceContainer
+                    color: Colours.tPalette.surfaceContainer
 
                     NotifDock {
                         lock: root.lock
@@ -133,7 +134,7 @@ Item {
 
                 bottomRightRadius: Tokens.rounding.extraLarge
                 radius: Tokens.rounding.medium
-                color: Colours.tPalette.m3surfaceContainer
+                color: Colours.tPalette.surfaceContainer
 
                 NotifDock {
                     lock: root.lock

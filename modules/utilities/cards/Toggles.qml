@@ -15,6 +15,7 @@ import qs.utils
 import qs.modules.nexus
 import qs.modules.bar.popouts as BarPopouts
 import "../../background"
+import Caelestia.Scheme
 
 StyledRect {
     id: root
@@ -46,7 +47,7 @@ StyledRect {
     implicitHeight: layout.implicitHeight + Tokens.padding.extraLargeIncreased
 
     radius: Tokens.rounding.large
-    color: Colours.tPalette.m3surfaceContainer
+    color: Colours.tPalette.surfaceContainer
 
     ColumnLayout {
         id: layout
@@ -118,7 +119,7 @@ StyledRect {
                     roleValue: "settings"
                     delegate: Toggle {
                         icon: "settings"
-                        inactiveOnColour: Colours.palette.m3onSurfaceVariant
+                        inactiveOnColour: Colours.palette.onSurfaceVariant
                         isToggle: false
                         onClicked: {
                             root.screenState.utilities = false;
@@ -157,7 +158,7 @@ StyledRect {
                         checked: VPN.connected && VPN.status.state !== "needs-auth" && VPN.status.state !== "error"
                         enabled: !VPN.connecting && !VPN.disconnecting
                         isToggle: VPN.status.state !== "needs-auth" && VPN.status.state !== "error"
-                        inactiveOnColour: Colours.palette.m3onSurfaceVariant
+                        inactiveOnColour: Colours.palette.onSurfaceVariant
                         onClicked: VPN.toggle()
                     }
                 }
@@ -178,7 +179,7 @@ StyledRect {
                     delegate: Toggle {
                         icon: "nutrition"
                         isToggle: false
-                        inactiveOnColour: Colours.palette.m3onSurfaceVariant
+                        inactiveOnColour: Colours.palette.onSurfaceVariant
                         onClicked: {
                             if (BadApplePlayer.shouldPlay)
                                 BadApplePlayer.stop();
@@ -192,7 +193,7 @@ StyledRect {
                     delegate: Toggle {
                         icon: "wallpaper"
                         isToggle: false
-                        inactiveOnColour: Colours.palette.m3onSurfaceVariant
+                        inactiveOnColour: Colours.palette.onSurfaceVariant
                         onClicked: {
                             Visibilities.launcherInitialSearch = `${GlobalConfig.launcher.actionPrefix}wallpaper `;
                             const visibilities = Visibilities.getForActive();
@@ -233,7 +234,7 @@ StyledRect {
     }
 
     component Toggle: IconButton {
-        inactiveColour: Colours.layer(Colours.palette.m3surfaceContainerHighest, 2)
+        inactiveColour: Colours.layer(Colours.palette.surfaceContainerHighest, 2)
         fillWidth: true
         isToggle: true
         isRound: true

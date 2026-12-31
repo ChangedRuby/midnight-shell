@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.services
 import qs.modules.launcher.services
@@ -55,7 +56,7 @@ Item {
                 Layout.fillWidth: true
                 text: (modelData && modelData.bind) ? modelData.bind : qsTr("No keybinds")
                 font: Tokens.font.body.medium
-                color: Colours.palette.m3onSurface
+                color: Colours.palette.onSurface
                 elide: Text.ElideRight
             }
 
@@ -63,7 +64,7 @@ Item {
                 Layout.fillWidth: true
                 text: (modelData && modelData.description) ? modelData.description : ((modelData && modelData.action) ? modelData.action : "")
                 font: Tokens.font.body.small
-                color: Colours.palette.m3outline
+                color: Colours.palette.outline
                 elide: Text.ElideRight
             }
         }

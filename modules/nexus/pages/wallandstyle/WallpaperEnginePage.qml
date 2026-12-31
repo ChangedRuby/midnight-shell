@@ -30,16 +30,16 @@ PageBase {
                 first: true
                 icon: "volume_up"
                 label: qsTr("Volume")
-                valueLabel: Math.round(Wallpapers.weVolume * 100) + "%"
-                value: Wallpapers.weVolume
-                onMoved: v => Wallpapers.weVolume = v
+                valueLabel: Math.round(Walls.weVolume * 100) + "%"
+                value: Walls.weVolume
+                onMoved: v => Walls.weVolume = v
             }
 
             ToggleRow {
                 last: true
                 text: qsTr("Mute")
-                checked: Wallpapers.weSilent
-                onToggled: Wallpapers.weSilent = checked
+                checked: Walls.weSilent
+                onToggled: Walls.weSilent = checked
             }
         }
 
@@ -51,7 +51,7 @@ PageBase {
 
             Repeater {
                 model: {
-                    let walls = Wallpapers.list.filter(w => Wallpapers.getCategoryFor(w) === "Wallpaper Engine");
+                    let walls = Walls.list.filter(w => Walls.getCategoryFor(w) === "Wallpaper Engine");
                     
                     walls.sort((a, b) => a.name.localeCompare(b.name));
                     while (walls.length < Config.nexus.wallpapersPerRow)
@@ -65,7 +65,7 @@ PageBase {
                     opacity: modelData ? 1 : 0
                     enabled: modelData
 
-                    source: modelData ? Wallpapers.getThumbnailPath(modelData.path) : ""
+                    source: modelData ? Walls.getThumbnailPath(modelData.path) : ""
                     realPath: modelData ? modelData.path : ""
                     text: {
                         if (!modelData) return "";
@@ -77,7 +77,7 @@ PageBase {
                         return modelData.parentDir.split('/').pop();
                     }
                     onClicked: {
-                        Wallpapers.setWallpaper(modelData.path);
+                        Walls.setWallpaper(modelData.path);
                     }
                 }
             }

@@ -21,7 +21,8 @@ depends=(
     'qt6-imageformats'
     'qt6-multimedia'
     'protobuf'
-    'caelestia-cli'
+    'caelestia-cli>=2.0.0'
+    'caelestia-lib' # pkg/caelestia-lib builds it without its sudoers rule
     'quickshell-git'
     'ddcutil'
     'brightnessctl'

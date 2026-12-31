@@ -118,56 +118,56 @@ PageBase {
             icon: "view_agenda"
             text: qsTr("Taskbar components")
             subtext: qsTr("Add, remove or reorder components")
-            onClicked: root.nState.openSubPage(6)
+            onClicked: root.nState.openSubPage(7)
         }
 
         NavRow {
             icon: "workspaces"
             text: qsTr("Workspaces")
             subtext: qsTr("Indicators, window icons")
-            onClicked: root.nState.openSubPage(7)
+            onClicked: root.nState.openSubPage(8)
         }
 
         NavRow {
             icon: "web_asset"
             text: qsTr("Active window")
             subtext: qsTr("Title display, popout")
-            onClicked: root.nState.openSubPage(8)
+            onClicked: root.nState.openSubPage(9)
         }
 
         NavRow {
             icon: "dock"
             text: qsTr("Dock")
             subtext: qsTr("Positioning, recoloring")
-            onClicked: root.nState.openSubPage(12)
+            onClicked: root.nState.openSubPage(13)
         }
 
         NavRow {
             icon: "widgets"
             text: qsTr("Tray")
             subtext: qsTr("System tray icons")
-            onClicked: root.nState.openSubPage(9)
+            onClicked: root.nState.openSubPage(10)
         }
 
         NavRow {
             icon: "signal_cellular_alt"
             text: qsTr("Status icons")
             subtext: qsTr("Visible indicators")
-            onClicked: root.nState.openSubPage(10)
+            onClicked: root.nState.openSubPage(11)
         }
 
         NavRow {
             icon: "schedule"
             text: qsTr("Clock")
             subtext: qsTr("Date, icon, background")
-            onClicked: root.nState.openSubPage(11)
+            onClicked: root.nState.openSubPage(12)
         }
 
         NavRow {
             icon: "code"
             text: qsTr("GitHub")
             subtext: qsTr("Contributions, token setup")
-            onClicked: root.nState.openSubPage(13)
+            onClicked: root.nState.openSubPage(14)
         }
 
         NavRow {
@@ -175,7 +175,7 @@ PageBase {
             icon: "music_note"
             text: qsTr("Spotify")
             subtext: qsTr("Visualizer, title length, background")
-            onClicked: root.nState.openSubPage(14)
+            onClicked: root.nState.openSubPage(15)
         }
 
         // Scroll actions

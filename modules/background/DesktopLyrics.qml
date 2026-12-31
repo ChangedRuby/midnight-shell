@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 import Caelestia.Config
+import Caelestia.Scheme
 import Caelestia.State
 import Caelestia.Services
 import qs.components
@@ -25,10 +26,10 @@ Item {
     readonly property bool bgEnabled: Config.background.desktopLyrics.background.enabled
     readonly property bool blurEnabled: bgEnabled && Config.background.desktopLyrics.background.blur && !RuntimeState.gameMode
     readonly property bool invertColors: Config.background.desktopLyrics.invertColors
-    readonly property bool useLightSet: Colours.light ? !invertColors : invertColors
-    readonly property color safePrimary: useLightSet ? Colours.palette.m3primaryContainer : Colours.palette.m3primary
-    readonly property color safeSecondary: useLightSet ? Colours.palette.m3secondaryContainer : Colours.palette.m3secondary
-    readonly property color safeTertiary: useLightSet ? Colours.palette.m3tertiaryContainer : Colours.palette.m3tertiary
+    readonly property bool useLightSet: Colours.mode === ColoursImpl.Light ? !invertColors : invertColors
+    readonly property color safePrimary: useLightSet ? Colours.palette.primaryContainer : Colours.palette.primary
+    readonly property color safeSecondary: useLightSet ? Colours.palette.secondaryContainer : Colours.palette.secondary
+    readonly property color safeTertiary: useLightSet ? Colours.palette.tertiaryContainer : Colours.palette.tertiary
     readonly property string sansFont: GlobalConfig.appearance.font.body.family || "Sans Serif"
     readonly property int alignment: Config.background.desktopLyrics.alignment
     readonly property bool autoHideFullscreen: Config.background.desktopLyrics.autoHideFullscreen
@@ -206,7 +207,7 @@ Item {
         layer.enabled: Config.background.desktopLyrics.shadow.enabled
         layer.effect: MultiEffect {
             shadowEnabled: true
-            shadowColor: Colours.palette.m3shadow
+            shadowColor: "black"
             shadowOpacity: Config.background.desktopLyrics.shadow.opacity
             shadowBlur: Config.background.desktopLyrics.shadow.blur
         }
@@ -239,7 +240,7 @@ Item {
             anchors.fill: parent
             radius: Tokens.rounding.large * root.lyricsScale
             opacity: Config.background.desktopLyrics.background.opacity
-            color: Colours.palette.m3surface
+            color: Colours.palette.surface
 
             layer.enabled: root.blurEnabled
         }
@@ -259,7 +260,7 @@ Item {
                     Layout.alignment: Qt.AlignHCenter
                     implicitWidth: shape.implicitSize + Tokens.padding.medium * 2 * root.lyricsScale
                     implicitHeight: shape.implicitSize + Tokens.padding.medium * 2 * root.lyricsScale
-                    color: Colours.palette.m3primaryContainer
+                    color: Colours.palette.primaryContainer
                     radius: Tokens.rounding.full
 
                     LoadingIndicator {
@@ -268,7 +269,7 @@ Item {
                         anchors.centerIn: parent
                         implicitSize: Math.round(Tokens.sizes.dashboard.mediaSectionWidth / 5 * root.lyricsScale)
                         containsIcon: true
-                        color: Colours.palette.m3primary
+                        color: Colours.palette.primary
                     }
                 }
 
@@ -392,7 +393,7 @@ Item {
                     blur: 0.4
 
                     shadowEnabled: true
-                    shadowColor: Colours.palette.m3primary
+                    shadowColor: Colours.palette.primary
                     shadowOpacity: 0.5
                     shadowBlur: 0.6
                     shadowHorizontalOffset: 0
@@ -409,7 +410,7 @@ Item {
                     font.family: root.sansFont
                     font.pointSize: Tokens.font.title.medium.pointSize * 1.3 * root.lyricsScale
                     font.weight: Font.Bold
-                    color: Colours.palette.m3primary
+                    color: Colours.palette.primary
                     wrapMode: Text.WordWrap
                     horizontalAlignment: {
                         switch (root.alignment) {

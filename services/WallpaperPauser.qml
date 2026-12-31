@@ -36,17 +36,13 @@ Singleton {
         }
     }
 
-    // The python CLI reads this file before the Qt application starts in order to
-    // inject QT_FFMPEG_DECODING_HW_DEVICE_TYPES; kept in sync by setHwDecoder().
+    // The plugin reads this file when it loads and sets QT_FFMPEG_DECODING_HW_DEVICE_TYPES
+    // from it (see cutils.cpp); kept in sync by setHwDecoder().
     FileView {
         id: hwDecoderStore
 
         path: `${Paths.cache}/hwDecoder.txt`
         printErrors: false
-    }
-
-    Process {
-        id: restartShellProc
     }
 
     property alias manualPause: pauserAdapter.manualPause
@@ -65,8 +61,7 @@ Singleton {
         pauserStore.writeAdapter();
     }
 
-    // Setting the decoder must restart the shell: the CLI injects the env var only
-    // at process start. Called from the UI; file-load driven changes never land here,
+    // Setting the decoder must restart the shell: Qt reads the env var only once. Called from the UI; file-load driven changes never land here,
     // so a restart can not be triggered from loading pauser.json.
     function setHwDecoder(v: string): void {
         if (v === pauserAdapter.hwDecoder)
@@ -75,8 +70,7 @@ Singleton {
         pauserAdapter.hwDecoder = v;
         root.persist();
         hwDecoderStore.setText(v);
-        restartShellProc.command = ["sh", "-c", "nohup sh -c 'sleep 1 && caelestia shell -d' >/dev/null 2>&1 & sleep 0.5 && caelestia shell -k"];
-        restartShellProc.running = true;
+        Quickshell.execDetached(["caelestia", "shell", "restart"]);
     }
 
     function recalculate() {

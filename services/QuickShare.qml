@@ -1,10 +1,12 @@
 pragma Singleton
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import Caelestia
 import Caelestia.Config
 import Caelestia.Services
 
-QtObject {
+Singleton {
     id: root
 
     property bool isEnabled: QuickShareService.isEnabled
@@ -12,7 +14,6 @@ QtObject {
     property var nearbyDevices: QuickShareService.nearbyDevices
     property var transferHistory: QuickShareService.transferHistory
 
-    property var currentNotification: null
     property string currentDeviceName: ""
     property string currentFileName: ""
     property string currentPinCode: ""
@@ -53,6 +54,48 @@ QtObject {
         QuickShareService.stopBleWakeupBroadcast()
     }
 
+    // The prompt is a regular notification with actions. notify-send prints the chosen action
+    // and closes the notification when interrupted.
+    function showPrompt(body: string): void {
+        prompt.pendingBody = body;
+        if (prompt.running)
+            prompt.signal(2); // SIGINT
+        else
+            prompt.start();
+    }
+
+    function closePrompt(): void {
+        prompt.pendingBody = "";
+        if (prompt.running)
+            prompt.signal(2); // SIGINT
+    }
+
+    Process {
+        id: prompt
+
+        property string pendingBody
+
+        function start(): void {
+            const body = pendingBody;
+            pendingBody = "";
+            exec(["notify-send", "-a", "Quick Share", "-u", "critical", "-A", `decline=${qsTr("Decline")}`, "-A", `accept=${qsTr("Accept")}`, qsTr("Incoming file"), body]);
+        }
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const action = text.trim();
+                if (action === "accept")
+                    QuickShareService.acceptIncomingTransfer();
+                else if (action === "decline")
+                    QuickShareService.rejectIncomingTransfer();
+            }
+        }
+        onExited: {
+            if (pendingBody)
+                start();
+        }
+    }
+
     // Connect to C++ signals
     Component.onCompleted: {
         QuickShareService.incomingTransferRequested.connect(function(deviceName, fileName, fileSize) {
@@ -62,31 +105,18 @@ QtObject {
             let body = qsTr("%1 wants to share %2").arg(deviceName).arg(fileName)
             if (root.currentPinCode)
                 body += qsTr("\nPIN: %1").arg(root.currentPinCode)
-            root.currentNotification = Notifs.addCustomNotification(
-                qsTr("Incoming file"),
-                body,
-                "",
-                [
-                    { text: qsTr("Decline"), invoke: function() { QuickShareService.rejectIncomingTransfer(); } },
-                    { text: qsTr("Accept"), invoke: function() { QuickShareService.acceptIncomingTransfer(); } }
-                ],
-                true
-            );
+            root.showPrompt(body);
         })
         QuickShareService.incomingTransferPinReady.connect(function(pinCode) {
             root.currentPinCode = pinCode
-            if (root.currentNotification) {
-                root.currentNotification.body = qsTr("%1 wants to share %2\nPIN: %3").arg(root.currentDeviceName).arg(root.currentFileName).arg(pinCode)
-            }
+            if (prompt.running)
+                root.showPrompt(qsTr("%1 wants to share %2\nPIN: %3").arg(root.currentDeviceName).arg(root.currentFileName).arg(pinCode));
         })
         QuickShareService.errorOccurred.connect(function(message) {
             Toaster.toast(qsTr("Quick Share Error"), message, "error");
         })
         QuickShareService.transferFinished.connect(function(deviceId, success) {
-            if (root.currentNotification) {
-                root.currentNotification.close();
-                root.currentNotification = null;
-            }
+            root.closePrompt();
             root.currentDeviceName = ""
             root.currentFileName = ""
             root.currentPinCode = ""

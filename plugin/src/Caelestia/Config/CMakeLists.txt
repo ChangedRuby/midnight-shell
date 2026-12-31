@@ -14,6 +14,7 @@ qml_module(caelestia-config
         sessionconfig.cpp
         audioconfig.hpp
         aiconfig.hpp
+        libconfig.cpp
         enums.hpp
 
         backgroundconfig.hpp
@@ -35,6 +36,7 @@ qml_module(caelestia-config
     LIBRARIES
         Qt::Quick
         Qt::QuickControls2
+        caelestia::caelestia
     DEPENDENCIES
         Caelestia.Settings
 )

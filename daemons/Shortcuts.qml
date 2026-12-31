@@ -1,8 +1,9 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Caelestia
 import Caelestia.Config
+import Caelestia.Scheme
+import Caelestia.State
 import qs.components.misc
 import qs.services
 import qs.modules.nexus
@@ -11,7 +12,7 @@ Scope {
     id: root
 
     property bool launcherInterrupted
-    readonly property bool hasFullscreen: Hypr.focusedWorkspace?.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1) ?? false
+    readonly property bool hasFullscreen: Hypr.hasFullscreenWindow(Hypr.focusedMonitor)
 
     // qmllint disable unresolved-type
     CustomShortcut {
@@ -89,9 +90,11 @@ Scope {
         name: "sidebar"
         description: "Toggle sidebar"
         onPressed: {
-            if (root.hasFullscreen || !Config.sidebar.enabled)
+            if (root.hasFullscreen)
                 return;
             const screenState = ShellState.forActive();
+            if (!screenState || !Config.forScreen(screenState.modelData.name).sidebar.enabled)
+                return;
             Visibilities.initialSidebarTab = "notifications";
             screenState.sidebar = !screenState.sidebar;
         }
@@ -217,7 +220,7 @@ Scope {
         }
     }
 
-    IpcHandler {
+    InternalIpc.Handler {
         function toggle(drawer: string): void {
             if (list().split("\n").includes(drawer)) {
                 if (root.hasFullscreen && ["launcher", "session", "dashboard"].includes(drawer))
@@ -261,7 +264,7 @@ Scope {
         target: "drawers"
     }
 
-    IpcHandler {
+    InternalIpc.Handler {
         function open(): void {
             WindowFactory.create();
         }
@@ -269,7 +272,7 @@ Scope {
         target: "nexus"
     }
 
-    IpcHandler {
+    InternalIpc.Handler {
         function openEmoji(): void {
             if (root.hasFullscreen)
                 return;
@@ -289,7 +292,7 @@ Scope {
         target: "launcher"
     }
 
-    IpcHandler {
+    InternalIpc.Handler {
         function info(title: string, message: string, icon: string): void {
             Toaster.toast(title, message, icon, Toast.Info);
         }
@@ -307,6 +310,79 @@ Scope {
         }
 
         target: "toaster"
+    }
+
+    InternalIpc.Handler {
+        function random(): void {
+            Wallpapers.setRandom();
+        }
+
+        function get(): string {
+            return Wallpapers.currentCommitted;
+        }
+
+        function set(path: string): void {
+            Walls.setWallpaper(path);
+        }
+
+        function list(): string {
+            return Walls.list.map(w => w.path).join("\n");
+        }
+
+        function pause(): void {
+            PersistentState.wallpaperPlaying = false;
+        }
+
+        function play(): void {
+            PersistentState.wallpaperPlaying = true;
+        }
+
+        function togglePlaying(): void {
+            PersistentState.wallpaperPlaying = !PersistentState.wallpaperPlaying;
+        }
+
+        function isPlaying(): bool {
+            return PersistentState.wallpaperPlaying;
+        }
+
+        target: "wallpaper"
+    }
+
+    // The area picker is now `caelestia screenshot region`; these keep existing binds working
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "screenshot"
+        description: "Open screenshot tool"
+        onPressed: Quickshell.execDetached(["caelestia", "screenshot", "region"])
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "screenshotFreeze"
+        description: "Open screenshot tool (freeze mode)"
+        onPressed: Quickshell.execDetached(["caelestia", "screenshot", "region"])
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "screenshotClip"
+        description: "Open screenshot tool (clipboard)"
+        onPressed: Quickshell.execDetached(["caelestia", "screenshot", "region", "-c"])
+    }
+
+    InternalIpc.Handler {
+        function open(): void {
+            Quickshell.execDetached(["caelestia", "screenshot", "region"]);
+        }
+
+        function openClip(): void {
+            Quickshell.execDetached(["caelestia", "screenshot", "region", "-c"]);
+        }
+
+        target: "picker"
     }
 
     LoggingCategory {

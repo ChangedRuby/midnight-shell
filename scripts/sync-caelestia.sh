@@ -90,7 +90,8 @@ git config rerere.autoupdate true
 
 BASE=$(git merge-base "$BASE_BRANCH" "$TARGET")
 echo "Caelestia is $(git rev-list --count "$BASE..$TARGET") commits ahead of the last sync ($(git log -1 --format='%h %ad' --date=short "$BASE"))"
-git log --no-merges --format='  %h %ad %s' --date=short "$BASE..$TARGET" | head -40
+# -n instead of `| head`: closing the pipe early kills git and, with pipefail, this script
+git log --no-merges -n 40 --format='  %h %ad %s' --date=short "$BASE..$TARGET"
 
 if [[ ${1:-} == --dry-run ]]; then
     echo

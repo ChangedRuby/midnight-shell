@@ -6,8 +6,10 @@ import Quickshell.Wayland
 import Quickshell.Io
 import Caelestia.Config
 import Caelestia.State
+import Caelestia.Services
 import qs.components
 import qs.components.containers
+import qs.components.widgets
 import qs.services
 
 Variants {
@@ -53,6 +55,13 @@ Variants {
 
                 sourceComponent: Wallpaper {
                     screen: win.modelData
+                    playing: {
+                        if (SessionManager.locked)
+                            return false;
+
+                        const mon = Hypr.monitorFor(win.screen);
+                        return !Hypr.hasFullscreenWindowOnWs(mon?.activeWorkspace) && !Hypr.hasFullscreenWindowOnWs(Hypr.specialWorkspaceFor(mon));
+                    }
                 }
             }
 
@@ -63,10 +72,10 @@ Variants {
                 
                 command: {
                     let cmd = ["linux-wallpaperengine", "--screen-root", win.modelData.name, "--layer", "background"];
-                    if (Wallpapers.weSilent) {
+                    if (Walls.weSilent) {
                         cmd.push("--silent");
                     } else {
-                        cmd.push("--volume", Math.round(Wallpapers.weVolume * 100).toString());
+                        cmd.push("--volume", Math.round(Walls.weVolume * 100).toString());
                     }
                     cmd.push(weDir);
                     return cmd;
