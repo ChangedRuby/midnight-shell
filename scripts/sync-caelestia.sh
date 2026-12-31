@@ -21,7 +21,8 @@ UPSTREAM_BRANCH=main
 SYNC_BRANCH=sync/caelestia
 BASE_BRANCH=main
 
-cd "$(git rev-parse --show-toplevel)"
+# Works from any directory
+cd "$(dirname "$(realpath "$0")")/.."
 POLICY=scripts/sync-caelestia.policy
 
 die() { echo "error: $*" >&2; exit 1; }

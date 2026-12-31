@@ -14,7 +14,8 @@ PKG=midnight-ruby-git
 REMOTE_URL=https://github.com/ChangedRuby/midnight-shell.git
 BRANCH=main
 
-cd "$(git rev-parse --show-toplevel)/pkg"
+# Works from any directory
+cd "$(dirname "$(realpath "$0")")/../pkg"
 
 remote_head=$(git ls-remote "$REMOTE_URL" "refs/heads/$BRANCH" | cut -c1-7)
 [[ -n $remote_head ]] || { echo "error: could not read $BRANCH from $REMOTE_URL" >&2; exit 1; }
