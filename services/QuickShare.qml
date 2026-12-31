@@ -4,54 +4,64 @@ import Quickshell
 import Quickshell.Io
 import Caelestia
 import Caelestia.Config
-import Caelestia.Services
 
 Singleton {
     id: root
 
-    property bool isEnabled: QuickShareService.isEnabled
-    property bool isVisible: QuickShareService.isVisible
-    property var nearbyDevices: QuickShareService.nearbyDevices
-    property var transferHistory: QuickShareService.transferHistory
+    // Null when the native module cannot be loaded, e.g. after a protobuf update and until the
+    // shell is rebuilt. Loaded by URL so that such a failure stays here.
+    property var service: null
+    readonly property bool available: !!service
+
+    readonly property bool isEnabled: service?.isEnabled ?? false
+    readonly property bool isVisible: service?.isVisible ?? false
+    readonly property var nearbyDevices: service?.nearbyDevices ?? []
+    readonly property var transferHistory: service?.transferHistory ?? []
 
     property string currentDeviceName: ""
     property string currentFileName: ""
     property string currentPinCode: ""
 
     function setEnabled(enabled: bool) {
-        QuickShareService.isEnabled = enabled
+        if (!service) {
+            if (enabled)
+                warnUnavailable();
+            return;
+        }
+        service.isEnabled = enabled;
     }
 
     function setVisible(visible: bool) {
-        QuickShareService.isVisible = visible
+        if (service)
+            service.isVisible = visible;
     }
 
     function sendFile(deviceId: string, filePath: string) {
-        QuickShareService.sendFile(deviceId, filePath)
+        service?.sendFile(deviceId, filePath);
     }
 
     function acceptIncomingTransfer() {
-        QuickShareService.acceptIncomingTransfer()
+        service?.acceptIncomingTransfer();
     }
 
     function rejectIncomingTransfer() {
-        QuickShareService.rejectIncomingTransfer()
+        service?.rejectIncomingTransfer();
     }
 
     function clearHistory() {
-        QuickShareService.clearHistory()
+        service?.clearHistory();
     }
 
     function removeHistoryEntry(index: int) {
-        QuickShareService.removeHistoryEntry(index)
+        service?.removeHistoryEntry(index);
     }
 
     function startBleWakeupBroadcast() {
-        QuickShareService.startBleWakeupBroadcast()
+        service?.startBleWakeupBroadcast();
     }
 
     function stopBleWakeupBroadcast() {
-        QuickShareService.stopBleWakeupBroadcast()
+        service?.stopBleWakeupBroadcast();
     }
 
     // The prompt is a regular notification with actions. notify-send prints the chosen action
@@ -85,9 +95,9 @@ Singleton {
             onStreamFinished: {
                 const action = text.trim();
                 if (action === "accept")
-                    QuickShareService.acceptIncomingTransfer();
+                    root.service?.acceptIncomingTransfer();
                 else if (action === "decline")
-                    QuickShareService.rejectIncomingTransfer();
+                    root.service?.rejectIncomingTransfer();
             }
         }
         onExited: {
@@ -96,35 +106,54 @@ Singleton {
         }
     }
 
-    // Connect to C++ signals
+    function warnUnavailable(): void {
+        Toaster.toast(qsTr("Quick Share unavailable"), qsTr("Its module could not be loaded, rebuild the shell to use it"), "error");
+    }
+
     Component.onCompleted: {
-        QuickShareService.incomingTransferRequested.connect(function(deviceName, fileName, fileSize) {
-            console.log("Quick Share: Incoming transfer from " + deviceName + " - " + fileName)
-            root.currentDeviceName = deviceName
-            root.currentFileName = fileName
-            let body = qsTr("%1 wants to share %2").arg(deviceName).arg(fileName)
-            if (root.currentPinCode)
-                body += qsTr("\nPIN: %1").arg(root.currentPinCode)
-            root.showPrompt(body);
-        })
-        QuickShareService.incomingTransferPinReady.connect(function(pinCode) {
-            root.currentPinCode = pinCode
-            if (prompt.running)
-                root.showPrompt(qsTr("%1 wants to share %2\nPIN: %3").arg(root.currentDeviceName).arg(root.currentFileName).arg(pinCode));
-        })
-        QuickShareService.errorOccurred.connect(function(message) {
-            Toaster.toast(qsTr("Quick Share Error"), message, "error");
-        })
-        QuickShareService.transferFinished.connect(function(deviceId, success) {
-            root.closePrompt();
-            root.currentDeviceName = ""
-            root.currentFileName = ""
-            root.currentPinCode = ""
-        })
+        const comp = Qt.createComponent("QuickShareBackend.qml");
+        if (comp.status !== Component.Ready) {
+            console.warn("Quick Share unavailable:", comp.errorString());
+            if (GlobalConfig.services.quickShareAutoStart)
+                warnUnavailable();
+            return;
+        }
+
+        service = comp.createObject(root).service;
 
         if (GlobalConfig.services.quickShareAutoStart) {
-            root.setEnabled(true);
-            root.setVisible(true);
+            setEnabled(true);
+            setVisible(true);
         }
+    }
+
+    Connections {
+        function onIncomingTransferRequested(deviceName: string, fileName: string, fileSize: real): void {
+            root.currentDeviceName = deviceName;
+            root.currentFileName = fileName;
+            let body = qsTr("%1 wants to share %2").arg(deviceName).arg(fileName);
+            if (root.currentPinCode)
+                body += qsTr("\nPIN: %1").arg(root.currentPinCode);
+            root.showPrompt(body);
+        }
+
+        function onIncomingTransferPinReady(pinCode: string): void {
+            root.currentPinCode = pinCode;
+            if (prompt.running)
+                root.showPrompt(qsTr("%1 wants to share %2\nPIN: %3").arg(root.currentDeviceName).arg(root.currentFileName).arg(pinCode));
+        }
+
+        function onErrorOccurred(message: string): void {
+            Toaster.toast(qsTr("Quick Share Error"), message, "error");
+        }
+
+        function onTransferFinished(): void {
+            root.closePrompt();
+            root.currentDeviceName = "";
+            root.currentFileName = "";
+            root.currentPinCode = "";
+        }
+
+        target: root.service
     }
 }

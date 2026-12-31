@@ -78,6 +78,8 @@ ShellRoot {
 
         if (GlobalConfig.utilities.vpn.enabled)
             VPN;
+        if (GlobalConfig.services.quickShareAutoStart)
+            QuickShare;
 
         Qt.callLater(() => {
             Weather.reload();

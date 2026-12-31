@@ -70,7 +70,7 @@ This fork adds the following features on top of the official shell:
 -   [`aubio`](https://github.com/aubio/aubio)
 -   [`libpipewire`](https://github.com/PipeWire/pipewire)
 -   [`libqalculate`](https://github.com/Qalculate/libqalculate)
--   [`protobuf`](https://protobuf.dev/)
+-   [`protobuf`](https://protobuf.dev/) - Quick Share only. After a protobuf update, rebuild the shell to get Quick Share back; the rest keeps working
 -   [`bash`](https://www.gnu.org/software/bash)
 -   `qt6-base`
 -   `qt6-declarative`

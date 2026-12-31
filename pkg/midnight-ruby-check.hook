@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Path
+Target = usr/lib/*.so*
+Target = usr/bin/quickshell
+
+[Action]
+Description = Checking the libraries used by the MiDnight shell...
+When = PostTransaction
+Exec = /usr/share/libalpm/scripts/midnight-ruby-check
